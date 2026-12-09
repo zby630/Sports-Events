@@ -57,7 +57,7 @@
         </div>
       </el-form>
       <div class="demo-accounts">
-        <p>快速体验 <span>点击填入演示账号</span></p>
+        <p>快捷登录 <span>选择账号快速填入</span></p>
         <button type="button" @click="fillDemo('admin', '123456')"><el-icon><UserFilled /></el-icon>管理员</button>
         <button type="button" @click="fillDemo('teacher1', '123456')"><el-icon><Medal /></el-icon>教练</button>
         <button type="button" @click="fillDemo('student1', '123456')"><el-icon><Reading /></el-icon>学生</button>
