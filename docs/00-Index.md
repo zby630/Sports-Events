@@ -35,6 +35,8 @@
 | 文档 | 说明 | 状态 |
 |------|------|------|
 | [TestPlan.md](06-Test/TestPlan.md) | 测试计划、测试用例、验收标准 | ✅ 完成 |
+| [full-demo.md](06-Testing/full-demo.md) | 全功能模拟数据、导入方法与账号 | ✅ 完成 |
+| [functional-demo.md](06-Testing/functional-demo.md) | 教练录分、负责人改派、报名与公告测试数据 | ✅ 完成 |
 
 ### 7. 计划文档 (07-Plan)
 | 文档 | 说明 | 状态 |

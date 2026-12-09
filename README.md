@@ -77,6 +77,18 @@ docker compose down
 启动应用不再重置账号密码。可通过 `JWT_SECRET` 设置至少 32 字节的独立密钥，
 未设置时使用进程临时密钥，应用重启后需要重新登录。
 
+### 模拟数据与功能演示
+
+仓库包含完整的虚构模拟数据，首次启动空的 Docker 数据卷时自动导入；已有数据卷按各说明中的命令追加导入，无需清空数据库。
+
+| 数据脚本 | 展示场景 | 使用说明 |
+| --- | --- | --- |
+| `backend/src/main/resources/db/demo_full.sql` | 15场赛事、45个项目、278条报名、30场赛程、19场对阵、149条成绩、10项校纪录、12条资讯 | [完整演示与账号清单](docs/06-Testing/full-demo.md) |
+| `backend/src/main/resources/db/demo_functional.sql` | 2场测试赛事、6个项目、6个学生账号、教练录分与改派、报名和公告状态 | [功能测试数据与操作步骤](docs/06-Testing/functional-demo.md) |
+| `backend/src/main/resources/db/demo_extended.sql` | 个人、接力、双打、拔河、龙舟及异常赛况 | [扩展模拟数据](docs/06-Testing/extended-demo.md) |
+
+新增模拟账号初始密码均为 `123456`。追加脚本可重复执行，保留已有记录、人工修改和账号密码；已有赛事的日期不会随重复导入刷新。导入要求及数据库迁移顺序见对应说明。
+
 ### 扩展模拟数据
 
 backend/src/main/resources/db/demo_extended.sql 为追加式、可重复执行的模拟数据脚本，

@@ -1,8 +1,8 @@
 <template>
   <div class="page-container">
-    <el-row :gutter="20">
+    <el-row :gutter="20" style="row-gap: 20px">
       <!-- 个人信息卡片 -->
-      <el-col :span="8">
+      <el-col :xs="24" :lg="8">
         <el-card shadow="never">
           <template #header>
             <span>个人信息</span>
@@ -24,7 +24,7 @@
       </el-col>
 
       <!-- 编辑信息 -->
-      <el-col :span="16">
+      <el-col :xs="24" :lg="16">
         <el-card shadow="never">
           <template #header>
             <span>编辑资料</span>

@@ -2,15 +2,15 @@
   <div class="register-container">
     <div class="register-box">
       <div class="register-header">
-        <h1>用户注册</h1>
-        <p>Campus Sports Events Management System</p>
+        <span class="register-eyebrow">校园体育 · CAMPUS SPORTS</span><h1>开启你的运动之旅</h1>
+        <p>完善个人资料，加入校园赛事</p>
       </div>
       <el-form
         ref="formRef"
         :model="registerForm"
         :rules="rules"
         class="register-form"
-        label-width="80px"
+        label-position="top"
       >
         <el-form-item label="用户名" prop="username">
           <el-input v-model="registerForm.username" placeholder="请输入用户名" />
@@ -133,36 +133,9 @@ async function handleRegister() {
 </script>
 
 <style lang="scss" scoped>
-.register-container {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 40px 0;
-}
-
-.register-box {
-  width: 500px;
-  padding: 40px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-}
-
-.register-header {
-  text-align: center;
-  margin-bottom: 30px;
-
-  h1 {
-    font-size: 24px;
-    color: #333;
-    margin-bottom: 8px;
-  }
-
-  p {
-    font-size: 12px;
-    color: #999;
-  }
-}
+.register-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 10% 20%, #deebe3, transparent 55%), #f2f5f3; padding: 36px 18px; }
+.register-box { width: min(660px, 100%); padding: 38px 44px; background: #fff; border: 1px solid #e2eae5; border-radius: 20px; box-shadow: 0 14px 50px rgb(29 62 51 / 6%); }
+.register-header { margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid #edf1ee; .register-eyebrow { font-size: 11px; color: #81a08e; letter-spacing: 2px; } h1 { font-size: 26px; color: #28493b; margin: 14px 0 10px; } p { font-size: 12px; color: #93a096; margin: 0; } }
+.register-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; :deep(.el-form-item) { min-width: 0; margin-bottom: 20px; } :deep(.el-form-item__label) { font-size: 12px; } :deep(.el-form-item:last-child) { grid-column: 1 / -1; margin: 4px 0 0; } }
+@media (max-width: 560px) { .register-box { padding: 28px 24px; } .register-form { grid-template-columns: 1fr; } .register-header h1 { font-size: 23px; } }
 </style>

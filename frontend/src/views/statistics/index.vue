@@ -1,5 +1,5 @@
 <template>
-  <div class="page-container">
+  <div class="page-container statistics-page">
     <el-form :inline="true" class="search-form">
       <el-form-item label="赛事开赛日期">
         <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD"
@@ -10,10 +10,10 @@
       </el-form-item>
     </el-form>
     <!-- 统计卡片 -->
-    <el-row :gutter="20" class="mb-20">
-      <el-col :span="6">
+    <el-row :gutter="20" class="statistics-row mb-20">
+      <el-col :xs="12" :sm="12" :lg="6">
         <el-card shadow="hover" class="stat-card">
-          <div class="stat-icon" style="background: #409eff">
+          <div class="stat-icon tone-teal">
             <el-icon size="32"><Trophy /></el-icon>
           </div>
           <div class="stat-info">
@@ -22,9 +22,9 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="12" :sm="12" :lg="6">
         <el-card shadow="hover" class="stat-card">
-          <div class="stat-icon" style="background: #67c23a">
+          <div class="stat-icon tone-green">
             <el-icon size="32"><User /></el-icon>
           </div>
           <div class="stat-info">
@@ -33,9 +33,9 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="12" :sm="12" :lg="6">
         <el-card shadow="hover" class="stat-card">
-          <div class="stat-icon" style="background: #e6a23c">
+          <div class="stat-icon tone-amber">
             <el-icon size="32"><Document /></el-icon>
           </div>
           <div class="stat-info">
@@ -44,9 +44,9 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="12" :sm="12" :lg="6">
         <el-card shadow="hover" class="stat-card">
-          <div class="stat-icon" style="background: #f56c6c">
+          <div class="stat-icon tone-rose">
             <el-icon size="32"><Medal /></el-icon>
           </div>
           <div class="stat-info">
@@ -57,9 +57,9 @@
       </el-col>
     </el-row>
 
-    <el-row :gutter="20">
+    <el-row :gutter="20" class="statistics-row">
       <!-- 赛事报名Top10 -->
-      <el-col :span="12">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header>
             <span>赛事报名人数 Top10</span>
@@ -69,7 +69,7 @@
       </el-col>
 
       <!-- 成绩分布 -->
-      <el-col :span="12">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header>
             <div class="card-header">
@@ -84,9 +84,9 @@
       </el-col>
     </el-row>
 
-    <el-row :gutter="20" class="mt-20">
+    <el-row :gutter="20" class="statistics-row mt-20">
       <!-- 月度趋势 -->
-      <el-col :span="16">
+      <el-col :xs="24" :lg="16">
         <el-card shadow="never">
           <template #header>
             <span>月度赛事趋势</span>
@@ -96,7 +96,7 @@
       </el-col>
 
       <!-- 赛事类型分布 -->
-      <el-col :span="8">
+      <el-col :xs="24" :lg="8">
         <el-card shadow="never">
           <template #header>
             <div class="card-header">
@@ -118,6 +118,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import * as echarts from 'echarts'
+import '@/styles/chartTheme'
 import { get } from '@/utils/request'
 
 const registrationChartRef = ref<HTMLElement>()
@@ -129,6 +130,8 @@ let registrationChart: echarts.ECharts | null = null
 let scoreChart: echarts.ECharts | null = null
 let trendChart: echarts.ECharts | null = null
 let typeChart: echarts.ECharts | null = null
+
+const chartObserver = new ResizeObserver(() => handleResize())
 
 const eventOptions = ref<any[]>([])
 const selectedEventId = ref<number | null>(null)
@@ -149,6 +152,7 @@ const overview = reactive({
 
 onMounted(async () => {
   initCharts()
+  ;[registrationChartRef, scoreChartRef, trendChartRef, typeChartRef].forEach(ref => { if (ref.value) chartObserver.observe(ref.value) })
   await refresh()
   
   window.addEventListener('resize', handleResize)
@@ -156,6 +160,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
+  chartObserver.disconnect()
   registrationChart?.dispose()
   scoreChart?.dispose()
   trendChart?.dispose()
@@ -199,16 +204,16 @@ async function loadOverview() {
 
 function initCharts() {
   if (registrationChartRef.value) {
-    registrationChart = echarts.init(registrationChartRef.value)
+    registrationChart = echarts.init(registrationChartRef.value, 'campus')
   }
   if (scoreChartRef.value) {
-    scoreChart = echarts.init(scoreChartRef.value)
+    scoreChart = echarts.init(scoreChartRef.value, 'campus')
   }
   if (trendChartRef.value) {
-    trendChart = echarts.init(trendChartRef.value)
+    trendChart = echarts.init(trendChartRef.value, 'campus')
   }
   if (typeChartRef.value) {
-    typeChart = echarts.init(typeChartRef.value)
+    typeChart = echarts.init(typeChartRef.value, 'campus')
   }
 }
 
@@ -253,8 +258,8 @@ async function loadRegistrationTop() {
         data: data.map((item: any) => item.count).reverse(),
         itemStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-            { offset: 0, color: '#83bff6' },
-            { offset: 1, color: '#188df0' }
+            { offset: 0, color: '#97cbb9' },
+            { offset: 1, color: '#168578' }
           ])
         }
       }]
@@ -273,14 +278,15 @@ async function loadScoreDistribution() {
         formatter: '{b}: {c} ({d}%)'
       },
       legend: {
-        orient: 'vertical',
-        left: 'left'
+        type: 'scroll',
+        bottom: 0
       },
       series: [{
         name: '名次分布',
         type: 'pie',
-        radius: ['40%', '70%'],
-        avoidLabelOverlap: false,
+        radius: ['43%', '66%'],
+        center: ['50%', '44%'],
+        avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 10,
           borderColor: '#fff',
@@ -330,21 +336,21 @@ async function loadMonthlyTrend() {
           type: 'line',
           smooth: true,
           data: data.map((item: any) => item.eventCount),
-          areaStyle: { opacity: 0.3 }
+          areaStyle: { opacity: 0.08 }
         },
         {
           name: '报名数',
           type: 'line',
           smooth: true,
           data: data.map((item: any) => item.registrationCount),
-          areaStyle: { opacity: 0.3 }
+          areaStyle: { opacity: 0.08 }
         },
         {
           name: '参赛人数',
           type: 'line',
           smooth: true,
           data: data.map((item: any) => item.participantCount),
-          areaStyle: { opacity: 0.3 }
+          areaStyle: { opacity: 0.08 }
         }
       ]
     })
@@ -387,7 +393,7 @@ async function loadTypeDistribution() {
           itemStyle: {
             shadowBlur: 10,
             shadowOffsetX: 0,
-            shadowColor: 'rgba(0, 0, 0, 0.5)'
+            shadowColor: 'rgba(24, 55, 61, 0.12)'
           }
         }
       }]
@@ -396,43 +402,14 @@ async function loadTypeDistribution() {
 }
 </script>
 
-<style scoped>
-.stat-card {
-  display: flex;
-  align-items: center;
-  padding: 20px;
-}
-
-.stat-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  margin-right: 16px;
-}
-
-.stat-info {
-  flex: 1;
-}
-
-.stat-value {
-  font-size: 28px;
-  font-weight: bold;
-  color: #303133;
-}
-
-.stat-label {
-  font-size: 14px;
-  color: #909399;
-  margin-top: 4px;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+<style lang="scss" scoped>
+.statistics-row { row-gap: 20px; }
+.stat-card { :deep(.el-card__body) { display: flex; align-items: center; gap: 16px; padding: 23px 22px; } }
+.stat-icon { width: 48px; height: 48px; flex: none; border-radius: 14px; display: grid; place-items: center; :deep(.el-icon) { font-size: 23px; } }
+.tone-teal { background: #e5f2ef; color: #278f7f; } .tone-green { background: #edf3e5; color: #82a056; }
+.tone-amber { background: #faf2e2; color: #c49b48; } .tone-rose { background: #f8ebed; color: #c67c87; }
+.stat-value { font-size: 29px; font-weight: 650; color: #2a434b; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 12px; color: #8a9a9e; margin-top: 7px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; font-size: 14px; .el-select { width: 170px; } }
+@media (max-width: 760px) { .stat-card :deep(.el-card__body) { padding: 17px 14px; gap: 10px; } .stat-icon { width: 36px; height: 36px; border-radius: 10px; :deep(.el-icon) { font-size: 20px; } } .stat-value { font-size: 25px; } .stat-label { font-size: 11px; } .card-header { flex-wrap: wrap; } }
 </style>
