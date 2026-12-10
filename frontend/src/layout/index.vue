@@ -19,7 +19,7 @@
         <template v-for="route in menuRoutes" :key="route.path">
           <el-menu-item v-if="!route.meta?.hidden" :index="route.path" :route="menuTarget(route)">
             <el-icon><component :is="route.meta?.icon" /></el-icon>
-            <template #title>{{ displayTitle(route.meta) }}</template>
+            <template #title>{{ displayTitle(route.meta, route.name) }}</template>
           </el-menu-item>
         </template>
       </el-menu>
@@ -40,7 +40,7 @@
               赛事浏览
             </el-breadcrumb-item>
             <el-breadcrumb-item v-if="currentRoute.path !== '/dashboard' && currentRoute.meta?.title">
-              {{ displayTitle(currentRoute.meta) }}
+              {{ displayTitle(currentRoute.meta, currentRoute.name) }}
             </el-breadcrumb-item>
           </el-breadcrumb>
           <el-button v-if="returnLabel" :icon="ArrowLeft" size="small" class="shortcut-return"
@@ -49,7 +49,11 @@
             @click="router.replace({ name: 'Dashboard' })">返回首页</el-button>
         </div>
         <div class="header-right">
-          <span class="header-role">{{ roleLabel }}</span>
+          <div class="header-badges">
+            <span v-for="badge in identityBadges" :key="badge.text" class="header-role" :class="`is-${badge.type}`">
+              {{ badge.text }}
+            </span>
+          </div>
           <el-dropdown @command="handleCommand">
             <span class="user-info" tabindex="0" role="button" aria-label="账号菜单">
               <el-avatar :size="32" :src="userStore.userInfo?.avatar">
@@ -72,7 +76,7 @@
       <!-- 主内容区 -->
       <el-main class="layout-main">
         <div v-if="pageDescription" class="page-intro">
-          <div><span class="page-eyebrow">校园体育 / {{ roleLabel }}</span><h1>{{ displayTitle(currentRoute.meta) }}</h1><p>{{ pageDescription }}</p></div>
+          <div><span class="page-eyebrow">校园体育 / {{ roleLabel }}</span><h1>{{ displayTitle(currentRoute.meta, currentRoute.name) }}</h1><p>{{ pageDescription }}</p></div>
           <span class="page-intro-mark" aria-hidden="true"><el-icon><component :is="currentRoute.meta?.icon || 'Trophy'" /></el-icon></span>
         </div>
         <router-view v-slot="{ Component }">
@@ -108,9 +112,13 @@ function updateCompact() { isCompact.value = compactMedia.matches; mobileOpen.va
 onMounted(() => compactMedia.addEventListener('change', updateCompact))
 onUnmounted(() => compactMedia.removeEventListener('change', updateCompact))
 watch(() => route.path, () => { mobileOpen.value = false })
-const roleLabel = computed(() => ({ ADMIN: '系统管理员', EVENT_ADMIN: '赛事管理员', TEACHER: '教练', STUDENT: '学生' }[userStore.userInfo?.role || ''] || '校园体育'))
+const roleLabel = computed(() => ({ ADMIN: '系统管理员', EVENT_ADMIN: '赛事组织者', TEACHER: '教师', STUDENT: '学生' }[userStore.userInfo?.role || ''] || '校园体育'))
 const pageDescription = computed(() => ({
-  News: userStore.isAdmin ? '发布赛事动态与重要通知，让校园体育信息及时传达。' : '了解赛事动态，及时获取校园体育新闻与通知。',
+  News: userStore.isSystemAdmin
+    ? '发布和维护全平台系统公告，及时同步校园体育运行通知。'
+    : userStore.isEventOrganizer
+      ? '发布赛事动态与比赛通知，让校园体育信息及时传达。'
+      : '了解赛事动态，及时获取校园体育新闻与通知。',
   Registrations: '集中查看参赛报名，跟进审核进度与参赛名单。',
   MyRegistrations: '查看我的参赛项目，掌握每一份报名的审核进度。',
   Results: '记录每一次拼搏，管理项目成绩与公示信息。',
@@ -121,13 +129,37 @@ const pageDescription = computed(() => ({
 } as Record<string, string>)[String(route.name)] || '')
 
 const activeMenu = computed(() => {
-  if (userStore.isAdmin && route.name === 'SportItems' && route.query.fromSchedule === '1') return 'schedules'
+  if (userStore.isEventOrganizer && route.name === 'SportItems' && route.query.fromSchedule === '1') return 'schedules'
   return String(route.meta.activeMenu || route.path.slice(1))
 })
 const currentRoute = computed(() => route)
-function displayTitle(meta?: RouteMeta) {
-  if (!userStore.isAdmin && meta?.viewerTitle) return meta.viewerTitle
-  return (userStore.isStudent && meta?.studentTitle) || meta?.title
+const identityBadges = computed(() => {
+  const badges: { text: string; type: 'info' | 'primary' | 'success' | 'warning' }[] = []
+  if (userStore.isSystemAdmin) {
+    badges.push({ text: '系统管理员', type: 'warning' })
+  } else if (userStore.isEventOrganizer) {
+    badges.push({ text: '赛事组织者', type: 'primary' })
+  } else if (userStore.isCoach) {
+    if (userStore.isCollegeResponsible) {
+      badges.push({ text: userStore.userInfo?.college ? `${userStore.userInfo.college}负责人` : '学院负责人', type: 'success' })
+    }
+    if (userStore.isProjectResponsible) {
+      badges.push({ text: `项目裁判 (${userStore.assignedProjectCount})`, type: 'primary' })
+    }
+    if (!badges.length) badges.push({ text: '教师', type: 'info' })
+  } else if (userStore.isStudent) {
+    badges.push({ text: '学生', type: 'info' })
+  }
+  return badges
+})
+function displayTitle(meta?: RouteMeta, routeName?: unknown) {
+  if (routeName === 'Schedules') return userStore.isProjectResponsible ? '赛程安排' : '赛程查看'
+  if (userStore.isSystemAdmin && meta?.adminTitle) return meta.adminTitle
+  if (userStore.isEventOrganizer && meta?.organizerTitle) return meta.organizerTitle
+  if (userStore.isCoach && meta?.coachTitle) return meta.coachTitle
+  if (userStore.isStudent && meta?.studentTitle) return meta.studentTitle
+  if (userStore.isCoach && meta?.viewerTitle) return meta.viewerTitle
+  return meta?.title
 }
 const showHomeReturn = computed(() => userStore.isStudent && route.name !== 'Dashboard' && route.name !== 'EventDetail'
   && !(route.name === 'StudentResults' && route.query.tab === 'published' && route.query.sportItemId))
@@ -140,6 +172,7 @@ const menuRoutes = computed(() => {
   return routes.filter(r => {
     if (r.meta?.hidden) return false
     if (r.meta?.collegeReview && userStore.isCoach && !userStore.isCollegeResponsible) return false
+    if (r.meta?.projectReferee && userStore.isCoach && !userStore.isProjectResponsible) return false
     const roles = r.meta?.roles as string[] | undefined
     if (!roles || roles.length === 0) return true
     return userRole && roles.includes(userRole)
@@ -203,7 +236,14 @@ function handleCommand(command: string) {
 .header-left { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-width: 0; .el-breadcrumb { line-height: 1.6; font-size: 13px; } }
 .collapse-btn { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 1px solid #e8eeee; border-radius: 9px; color: #687f88; background: #fff; cursor: pointer; .el-icon { font-size: 18px; } &:hover { color: #168578; background: #f2f8f6; } }
 .header-right { display: flex; align-items: center; gap: 17px; flex: none; }
-.header-role { padding: 4px 10px; color: #668178; background: #f1f7f4; border: 1px solid #e4eee8; border-radius: 5px; font-size: 11px; white-space: nowrap; }
+.header-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.header-role {
+  padding: 4px 10px; color: #668178; background: #f1f7f4; border: 1px solid #e4eee8; border-radius: 5px; font-size: 11px; white-space: nowrap;
+  &.is-primary { color: #167b70; background: #eaf4f2; border-color: #cfe4df; }
+  &.is-success { color: #28765d; background: #edf5f1; border-color: #c9e1d5; }
+  &.is-warning { color: #926622; background: #faf5eb; border-color: #ead9c0; }
+  &.is-info { color: #63707b; background: #f3f5f7; border-color: #dce2e6; }
+}
 .user-info { display: flex; align-items: center; gap: 9px; cursor: pointer; .username { color: #3a525c; font-size: 13px; } .el-icon { color: #95a6ad; font-size: 12px; } }
 .layout-main { padding: 28px 30px; background: var(--app-canvas); }
 .page-intro { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px;
@@ -221,7 +261,7 @@ function handleCommand(command: string) {
   .layout-header { min-height: 64px; padding: 10px 16px; gap: 10px; }
   .header-left { gap: 8px 12px; .shortcut-return { margin: 0; } }
   .header-right { gap: 8px; }
-  .header-role { display: none; }
+  .header-badges, .header-role { display: none; }
   .user-info .username { display: none; }
   .layout-main { padding: 18px 14px; }
   .page-intro { margin-bottom: 18px; h1 { font-size: 23px; } .page-intro-mark { display: none; } }
