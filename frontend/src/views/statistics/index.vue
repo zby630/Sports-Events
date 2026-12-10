@@ -1,23 +1,17 @@
 <template>
-  <div class="analytics-page">
-    <header class="analytics-hero">
-      <div class="analytics-hero-title">
-        <span class="analytics-hero-icon" aria-hidden="true"><el-icon :size="22"><DataAnalysis /></el-icon></span>
-        <h1>统计分析</h1>
-      </div>
-      <el-form class="analytics-filter" :inline="true" @submit.prevent="refresh">
-        <el-form-item label="赛事开赛日期">
-          <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD"
-            start-placeholder="起始日期" end-placeholder="截止日期" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" native-type="submit" :loading="loading">
-            <el-icon v-if="!loading" aria-hidden="true"><Search /></el-icon>
-            查询
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </header>
+  <div class="analytics-page statistics-page">
+    <el-form :inline="true" class="search-form" @submit.prevent="refresh">
+      <el-form-item label="赛事开赛日期">
+        <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD"
+          start-placeholder="起始日期" end-placeholder="截止日期" />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" native-type="submit" :loading="loading">
+          <el-icon v-if="!loading" aria-hidden="true"><Search /></el-icon>
+          查询
+        </el-button>
+      </el-form-item>
+    </el-form>
 
     <el-alert v-if="overviewFailed" type="error" title="统计指标加载失败，请重新查询" :closable="false" show-icon />
     <AnalyticsMetrics :metrics="metrics" :busy="loading && !overview" />
@@ -72,7 +66,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { DataAnalysis, Document, Medal, Search, Trophy, User } from '@element-plus/icons-vue'
+import { Document, Medal, Search, Trophy, User } from '@element-plus/icons-vue'
 import type { EChartsOption, LineSeriesOption } from 'echarts'
 import AnalyticsChart from '@/components/analytics/AnalyticsChart.vue'
 import AnalyticsDistribution from '@/components/analytics/AnalyticsDistribution.vue'
@@ -126,9 +120,9 @@ const typeTotalLabel = computed(() => typeLabels[distribution.value])
 const itemNames: Record<string, string> = { TRACK: '径赛', FIELD: '田赛', BALL: '球类', WATER: '水上', OTHER: '其他' }
 
 const trendSeries: { name: string; key: keyof Omit<TrendRow, 'month'>; color: string; symbol: string }[] = [
-  { name: '赛事数', key: 'eventCount', color: '#3b68d8', symbol: 'circle' },
-  { name: '报名数', key: 'registrationCount', color: '#087f73', symbol: 'diamond' },
-  { name: '参赛人数', key: 'participantCount', color: '#ac661e', symbol: 'triangle' }
+  { name: '赛事数', key: 'eventCount', color: '#168578', symbol: 'circle' },
+  { name: '报名数', key: 'registrationCount', color: '#6b99bb', symbol: 'diamond' },
+  { name: '参赛人数', key: 'participantCount', color: '#e0b56a', symbol: 'triangle' }
 ]
 
 const trendOption = computed<EChartsOption | null>(() => {
@@ -138,27 +132,29 @@ const trendOption = computed<EChartsOption | null>(() => {
     showSymbol: trendRows.value.length <= 12,
     itemStyle: { color },
     lineStyle: { width: 2.5, color },
-    areaStyle: { color, opacity: 0.06 },
+    areaStyle: { color, opacity: 0.08 },
     data: trendRows.value.map(row => row[key])
   }))
   return {
     color: trendSeries.map(line => line.color),
     tooltip: {
       trigger: 'axis', renderMode: 'richText', confine: true,
-      axisPointer: { type: 'line', lineStyle: { color: '#9cacc1', type: 'dashed' } },
-      backgroundColor: '#152842', textStyle: { color: '#ffffff' }, borderWidth: 0, padding: [8, 12]
+      axisPointer: { type: 'line', lineStyle: { color: '#a2b3be', type: 'dashed' } },
+      backgroundColor: '#fff', borderColor: '#e3ebeb', borderWidth: 1,
+      textStyle: { color: '#243b48', fontSize: 12 }, padding: [8, 12],
+      extraCssText: 'border-radius:10px;box-shadow:0 8px 28px rgba(24,55,61,.1);'
     },
-    legend: { top: 4, left: 4, itemWidth: 16, itemGap: 16, textStyle: { color: '#526881' } },
+    legend: { top: 4, left: 4, itemWidth: 16, itemGap: 16, textStyle: { color: '#6c7f87' } },
     grid: { left: 6, right: 16, top: 54, bottom: 10, containLabel: true },
     xAxis: {
       type: 'category', boundaryGap: false, data: trendRows.value.map(row => row.month),
-      axisTick: { show: false }, axisLine: { lineStyle: { color: '#cad6e7' } },
-      axisLabel: { color: '#526881', hideOverlap: true }
+      axisTick: { show: false }, axisLine: { lineStyle: { color: '#e5eded' } },
+      axisLabel: { color: '#7c8c95', hideOverlap: true }
     },
     yAxis: {
       type: 'value', minInterval: 1,
-      axisLabel: { color: '#526881' },
-      splitLine: { lineStyle: { color: '#e5edf6', type: 'dashed' } }
+      axisLabel: { color: '#7c8c95' },
+      splitLine: { lineStyle: { color: '#edf2f2', type: 'dashed' } }
     },
     series
   }
@@ -274,3 +270,9 @@ async function loadTypeDistribution(params: DateQuery = range.value) {
   }
 }
 </script>
+
+<style scoped>
+.statistics-page .search-form {
+  margin-bottom: 0;
+}
+</style>

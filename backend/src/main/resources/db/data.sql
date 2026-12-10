@@ -77,7 +77,7 @@ INSERT INTO registration (event_id, sport_item_id, user_id, status, remark) VALU
 (4, 14, 4, 2, NULL), (4, 14, 6, 2, NULL), (4, 14, 8, 2, NULL),
 (5, 11, 5, 1, '等待审核'), (5, 10, 8, 3, NULL), (5, 12, 6, 4, NULL);
 
-UPDATE registration SET reject_reason='示例：参赛资格待核实' WHERE event_id=5 AND status=3;
+UPDATE registration SET reject_reason='参赛资格待核实' WHERE event_id=5 AND status=3;
 UPDATE sport_item AS item
 SET item.current_participants=(SELECT COUNT(*) FROM registration AS reg
     WHERE reg.sport_item_id=item.id AND reg.is_deleted=0 AND reg.status IN (1,2))
@@ -91,7 +91,7 @@ INSERT INTO schedule (event_id, sport_item_id, schedule_name, round_no, group_no
 (1, 2, '预赛', 1, '1', '2024-04-15', '09:30', '10:30', '田径场2号跑道', 1, '女子100米预赛'),
 (1, 2, '决赛', 2, '1', '2024-04-16', '15:30', '16:30', '田径场2号跑道', 1, '女子100米决赛'),
 (1, 3, '决赛', 1, '1', '2024-04-17', '09:00', '12:00', '跳远沙坑', 1, '男子跳远决赛'),
-(2, 6, '小组赛', 1, 'A组', CURRENT_DATE, '09:00', '11:00', '体育馆1号场', 1, '可用于对阵抽签演示'),
+(2, 6, '小组赛', 1, 'A组', CURRENT_DATE, '09:00', '11:00', '体育馆1号场', 1, '对阵由赛前抽签确定'),
 (4, 14, '决赛', 1, '1', '2023-10-21', '09:00', '10:00', '校田径场', 3, NULL);
 UPDATE schedule SET status=3 WHERE event_id=1;
 

@@ -625,11 +625,15 @@ async function handleDelete(row: any) {
   align-content: start;
   gap: 8px;
   min-width: 0;
-  padding: 14px;
+  padding: 20px;
   border: 1px solid var(--el-border-color-lighter);
-  border-radius: var(--el-border-radius-base);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color .18s, box-shadow .18s;
   overflow-wrap: anywhere;
 }
+
+.event-card:hover { border-color: #b9d9cd; box-shadow: 0 5px 18px rgb(24 55 61 / 5%); }
 
 .popular-project {
   color: var(--el-text-color-primary);
@@ -743,8 +747,8 @@ async function handleDelete(row: any) {
 }
 
 .event-status-filters button[aria-pressed='true'] {
-  border-color: #cfe1fb;
-  background: #eaf3ff;
+  border-color: #cfe4df;
+  background: #eaf4f2;
   color: var(--management-accent);
   font-weight: 600;
 }

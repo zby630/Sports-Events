@@ -42,7 +42,7 @@
         <el-table-column label="来源赛事" min-width="190">
           <template #default="{ row }">
             <div>{{ row.eventName }}</div>
-            <el-tag v-if="row.demo" size="small" type="warning" effect="plain">模拟纪录</el-tag>
+            <el-tag v-if="row.demo" size="small" type="warning" effect="plain">参考成绩</el-tag>
           </template>
         </el-table-column>
         <el-table-column v-if="manage" label="状态" width="110">

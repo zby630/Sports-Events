@@ -947,13 +947,13 @@ async function handleDelete(row: ScheduleRow) {
 
 .planning-project:hover,
 .planning-project:focus-visible {
-  border-color: #a3c4ee;
+  border-color: #a6cdbf;
 }
 
 .planning-project[aria-pressed='true'] {
-  border-color: #83ace3;
+  border-color: #8abda8;
   color: var(--management-accent);
-  background: #eaf3ff;
+  background: #eaf4f2;
 }
 
 .schedule-reference {
@@ -1049,13 +1049,13 @@ async function handleDelete(row: ScheduleRow) {
 
 .management-page .calendar-day[aria-current='date'] {
   color: var(--management-accent);
-  border-color: #a6c8f8;
+  border-color: #a6cdbf;
 }
 
 .management-page .calendar-day[aria-pressed='true'] {
-  background: #e8f2ff;
+  background: #eaf4f2;
   color: var(--management-accent);
-  border-color: #79a8e9;
+  border-color: #81b5a3;
 }
 
 .management-page .agenda-day h3 {
@@ -1068,7 +1068,7 @@ async function handleDelete(row: ScheduleRow) {
 
 .agenda-today {
   border-radius: 99px;
-  background: #eaf3ff;
+  background: #eaf4f2;
   color: var(--management-accent);
   padding: 2px 8px;
   font-size: 12px;

@@ -1,10 +1,10 @@
 .management-page {
-  --management-ink: #182c46;
-  --management-muted: #506680;
-  --management-accent: #215dab;
-  --management-border: #dce5f0;
-  --management-soft: #f5f8fc;
-  --management-radius: 12px;
+  --management-ink: #243b48;
+  --management-muted: #6c8088;
+  --management-accent: #168578;
+  --management-border: #e1ebea;
+  --management-soft: #f7faf9;
+  --management-radius: 14px;
   min-width: 0;
 }
 
@@ -16,7 +16,7 @@
 .management-page .management-panel > .el-card__header {
   padding: 20px 22px;
   border-bottom-color: var(--management-border);
-  background: linear-gradient(110deg, #eff6ff, #fff 78%);
+  background: linear-gradient(110deg, #f4f9f6, #fff 78%);
 }
 
 .management-page .management-panel > .el-card__body {
@@ -62,10 +62,10 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 1px solid #d6e7ff;
+  border: 1px solid #d8eae3;
   border-radius: 12px;
   color: var(--management-accent);
-  background: #e6f0ff;
+  background: #e8f3ee;
 }
 
 .management-heading-note,
@@ -126,9 +126,9 @@
 }
 
 .management-page .management-table {
-  --el-table-header-bg-color: #f1f5fb;
+  --el-table-header-bg-color: #f5f8f7;
   --el-table-header-text-color: var(--management-muted);
-  --el-table-row-hover-bg-color: #f4f8fe;
+  --el-table-row-hover-bg-color: #f1f8f5;
   --el-table-border-color: var(--management-border);
   border: 1px solid var(--management-border);
   border-radius: 9px;
@@ -162,9 +162,9 @@
 }
 
 .management-page .management-status.el-tag--primary {
-  --el-tag-bg-color: #eaf3ff;
-  --el-tag-border-color: #cfe1fb;
-  --el-tag-text-color: #215dab;
+  --el-tag-bg-color: #eaf4f2;
+  --el-tag-border-color: #cfe4df;
+  --el-tag-text-color: #168578;
 }
 
 .management-page .management-status.el-tag--success {
@@ -207,7 +207,7 @@
 
 @media (max-width: 760px) {
   .management-page {
-    padding: 12px;
+    padding: 0;
   }
 
   .management-page .management-panel > :is(.el-card__header, .el-card__body) {

@@ -1,28 +1,38 @@
 <template>
   <div class="login-container">
-    <div class="login-box">
+    <div class="auth-shell">
+      <section class="login-brand">
+        <div class="auth-brand-name"><img :src="logo" alt="" /><div>校园体育<span>CAMPUS SPORTS</span></div></div>
+        <div class="brand-message"><span class="brand-eyebrow">每一份热爱，都值得上场</span><h2>奔赴热爱<br />超越每一个自己<span>。</span></h2><p>从报名到赛场，从拼搏到荣耀。<br />让校园体育的每一刻，井然有序。</p></div>
+        <AthleticsTrack class="auth-track" />
+        <div class="brand-bottom"><span>赛事 · 赛程 · 成绩</span><span>一起，让热爱发生 ↗</span></div>
+      </section>
+      <div class="login-box">
       <div class="login-header">
-        <h1>校园体育赛事管理系统</h1>
-        <p>Campus Sports Events Management System</p>
+        <span class="login-eyebrow">校园体育赛事管理系统</span><h1>欢迎登录</h1>
+        <p>登录账号，开启你的校园赛事之旅</p>
       </div>
       <el-form
         ref="formRef"
         :model="loginForm"
         :rules="rules"
         class="login-form"
+        label-position="top"
         @keyup.enter="handleLogin"
       >
-        <el-form-item prop="username">
+        <el-form-item label="登录账号" prop="username">
           <el-input
             v-model="loginForm.username"
+            autocomplete="username"
             placeholder="请输入登录账号"
             prefix-icon="User"
             size="large"
           />
         </el-form-item>
-        <el-form-item prop="password">
+        <el-form-item label="密码" prop="password">
           <el-input
             v-model="loginForm.password"
+            autocomplete="current-password"
             type="password"
             placeholder="请输入密码"
             prefix-icon="Lock"
@@ -38,7 +48,7 @@
             class="login-btn"
             @click="handleLogin"
           >
-            登 录
+            登录平台
           </el-button>
         </el-form-item>
         <div class="login-footer">
@@ -47,17 +57,21 @@
         </div>
       </el-form>
       <div class="demo-accounts">
-        <p>演示账号：</p>
-        <el-tag @click="fillDemo('admin', '123456')">管理员: admin</el-tag>
-        <el-tag type="success" @click="fillDemo('teacher1', '123456')">教练: teacher1</el-tag>
-        <el-tag type="warning" @click="fillDemo('student1', '123456')">学生: student1</el-tag>
+        <p>快捷登录 <span>选择账号快速填入</span></p>
+        <button type="button" @click="fillDemo('admin', '123456')"><el-icon><UserFilled /></el-icon>管理员</button>
+        <button type="button" @click="fillDemo('teacher1', '123456')"><el-icon><Medal /></el-icon>教练</button>
+        <button type="button" @click="fillDemo('student1', '123456')"><el-icon><Reading /></el-icon>学生</button>
+      </div>
       </div>
     </div>
+    <div class="auth-footer">校园体育赛事管理平台 · 让运动成为校园的日常</div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
+import AthleticsTrack from '@/components/AthleticsTrack.vue'
+import logo from '@/assets/logo.svg'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { ElMessage, FormInstance, FormRules } from 'element-plus'
@@ -113,77 +127,22 @@ async function handleLogin() {
 </script>
 
 <style lang="scss" scoped>
-.login-container {
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.login-box {
-  width: 420px;
-  padding: 40px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-}
-
-.login-header {
-  text-align: center;
-  margin-bottom: 30px;
-
-  h1 {
-    font-size: 24px;
-    color: #333;
-    margin-bottom: 8px;
-  }
-
-  p {
-    font-size: 12px;
-    color: #999;
-  }
-}
-
-.login-form {
-  .login-btn {
-    width: 100%;
-  }
-}
-
-.login-footer {
-  text-align: center;
-  color: #666;
-
-  a {
-    color: #409eff;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
-
-.demo-accounts {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px dashed #eee;
-  text-align: center;
-
-  p {
-    font-size: 12px;
-    color: #999;
-    margin-bottom: 10px;
-  }
-
-  .el-tag {
-    margin: 0 5px;
-    cursor: pointer;
-
-    &:hover {
-      opacity: 0.8;
-    }
-  }
-}
+.login-container { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; background: radial-gradient(ellipse at 15% 20%, #e4eeea, transparent 55%), #f2f5f3; }
+.auth-shell { display: grid; grid-template-columns: 1fr 1fr; width: min(1060px, 100%); min-height: 620px; background: #fff; border: 1px solid #e1e9e5; border-radius: 22px; overflow: hidden; box-shadow: 0 20px 70px rgb(29 62 51 / 8%); }
+.login-brand { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 42px; background: #183c38; color: #e8f5ee; }
+.auth-brand-name { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; letter-spacing: 2px; img { width: 39px; height: 39px; } span { display: block; font-size: 9px; letter-spacing: 3px; color: #8eafa3; margin-top: 5px; font-weight: 400; } }
+.brand-message { position: relative; z-index: 1; margin-top: 68px; }
+.brand-eyebrow { color: #a0beae; font-size: 11px; letter-spacing: 3px; }
+.brand-message h2 { margin: 20px 0; font-size: clamp(30px, 3vw, 42px); font-weight: 600; line-height: 1.5; letter-spacing: 2px; span { color: #d6b977; } }
+.brand-message p { color: #9cb7ab; font-size: 13px; line-height: 2; margin: 0; }
+.auth-track { position: absolute; width: 400px; right: -80px; bottom: -18px; color: #a1cbb7; opacity: .7; }
+.brand-bottom { z-index: 1; margin-top: auto; padding-top: 100px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 10px; color: #8fafa1; letter-spacing: 1px; }
+.login-box { align-self: center; padding: 50px 58px; min-width: 0; }
+.login-header { margin-bottom: 30px; .login-eyebrow { font-size: 11px; color: #7f9992; letter-spacing: 1px; } h1 { color: #233d38; font-size: 29px; font-weight: 650; margin: 13px 0 9px; } p { font-size: 12px; color: #93a09e; margin: 0; line-height: 1.7; } }
+.login-form { :deep(.el-form-item) { margin-bottom: 22px; } :deep(.el-form-item__label) { font-size: 12px; } :deep(.el-input__wrapper) { min-height: 44px; box-shadow: 0 0 0 1px #dfe8e4 inset; } :deep(.el-input__prefix) { color: #99ada4; margin-right: 4px; } .login-btn { width: 100%; margin-top: 4px; letter-spacing: 2px; height: 44px; } }
+.login-footer { text-align: center; font-size: 12px; color: #98a4a0; a { color: #168578; text-decoration: none; margin-left: 5px; &:hover { text-decoration: underline; } } }
+.demo-accounts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 28px; padding-top: 23px; border-top: 1px solid #edf1ee; p { width: 100%; margin: 0 0 4px; font-size: 12px; color: #6d8178; span { color: #a3ada8; font-size: 10px; margin-left: 8px; } } button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11px; white-space: nowrap; padding: 9px 8px; border-radius: 7px; border: 1px solid #e6eee9; background: #f7faf8; color: #6e8a7c; cursor: pointer; &:hover { border-color: #9bc2af; background: #edf5ef; } } }
+.auth-footer { color: #9caaa2; margin-top: 26px; font-size: 11px; letter-spacing: 1px; text-align: center; }
+@media (max-width: 960px) { .login-brand { padding: 34px; } .login-box { padding: 40px 32px; } }
+@media (max-width: 680px) { .login-container { padding: 24px 16px; } .auth-shell { grid-template-columns: 1fr; min-height: 0; border-radius: 18px; } .login-brand { padding: 24px; min-height: 150px; } .auth-brand-name { font-size: 17px; img { width: 34px; height: 34px; } } .brand-message { margin-top: 22px; } .brand-message h2, .brand-message p, .brand-bottom { display: none; } .brand-eyebrow { font-size: 11px; letter-spacing: 2px; } .auth-track { width: 240px; bottom: -55px; right: -45px; opacity: .5; } .login-box { padding: 30px 26px; } .login-header { margin-bottom: 24px; h1 { font-size: 25px; } } .auth-footer { font-size: 10px; line-height: 1.8; } }
 </style>

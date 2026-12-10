@@ -11,6 +11,7 @@ declare module 'vue' {
     AnalyticsDistribution: typeof import('./components/analytics/AnalyticsDistribution.vue')['default']
     AnalyticsMetrics: typeof import('./components/analytics/AnalyticsMetrics.vue')['default']
     AnalyticsRanking: typeof import('./components/analytics/AnalyticsRanking.vue')['default']
+    AthleticsTrack: typeof import('./components/AthleticsTrack.vue')['default']
     ElAlert: typeof import('element-plus/es')['ElAlert']
     ElAside: typeof import('element-plus/es')['ElAside']
     ElAvatar: typeof import('element-plus/es')['ElAvatar']

@@ -32,7 +32,7 @@ const props = defineProps<{
   emptyText?: string
 }>()
 const formatter = new Intl.NumberFormat('zh-CN')
-const palette = ['#3b68d8', '#13a08f', '#d78a35', '#8462d2', '#36a2cc', '#df657e', '#61758d', '#82994b']
+const palette = ['#168578', '#6b99bb', '#e0b56a', '#8f85b7', '#71bfa7', '#cf7f7e', '#a2b3be', '#82a056']
 const hidden = ref<string[]>([])
 const coloredRows = computed(() => props.rows.map((row, index) => ({ ...row, color: row.color ?? palette[index % palette.length] })))
 const visibleRows = computed(() => coloredRows.value.filter(row => !hidden.value.includes(row.name)))
@@ -41,8 +41,9 @@ const hasData = computed(() => props.rows.some(row => row.value > 0))
 const option = computed<EChartsOption | null>(() => visibleTotal.value > 0 ? {
   tooltip: {
     trigger: 'item', renderMode: 'richText', confine: true,
-    formatter: '{b}\n{c}（{d}%）', backgroundColor: '#152842', textStyle: { color: '#ffffff' },
-    borderWidth: 0, padding: [8, 12]
+    formatter: '{b}\n{c}（{d}%）', backgroundColor: '#fff', borderColor: '#e3ebeb',
+    borderWidth: 1, padding: [8, 12], textStyle: { color: '#243b48', fontSize: 12 },
+    extraCssText: 'border-radius:10px;box-shadow:0 8px 28px rgba(24,55,61,.1);'
   },
   series: [{
     name: props.totalLabel, type: 'pie', radius: ['64%', '92%'], center: ['50%', '50%'],

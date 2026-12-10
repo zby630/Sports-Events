@@ -32,28 +32,30 @@ function goBack() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #edf4ef;
+  padding: 24px;
 }
 
 .error-content {
   text-align: center;
-  color: #fff;
+  color: #284d40;
 }
 
 .error-code {
-  font-size: 150px;
+  font-size: clamp(100px, 18vw, 150px);
   font-weight: bold;
   margin: 0;
-  text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.1);
+  letter-spacing: 8px;
+  color: #a7c7b6;
 }
 
 .error-title {
-  font-size: 32px;
+  font-size: 26px;
   margin: 20px 0;
 }
 
 .error-desc {
-  font-size: 16px;
+  font-size: 14px;
   opacity: 0.8;
   margin-bottom: 30px;
 }
