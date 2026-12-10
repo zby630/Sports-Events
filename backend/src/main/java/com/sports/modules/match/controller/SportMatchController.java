@@ -37,10 +37,11 @@ public class SportMatchController {
 
     @Operation(summary = "获取项目对阵可选参赛名单与待审数")
     @GetMapping("/roster")
-    @PreAuthorize("hasAnyRole('EVENT_ADMIN', 'TEACHER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<MatchRoster> roster(@RequestParam Long eventId, @RequestParam Long sportItemId) {
         eventAccess.requireVisible(eventId);
-        projectCoaches.requireAssigned(sportItemId);
+        var item = jdbcTemplate.queryForList("SELECT id FROM sport_item WHERE id=? AND event_id=? AND is_deleted=0", sportItemId, eventId);
+        if (item.isEmpty()) throw new BusinessException(ResultCode.SPORT_ITEM_NOT_FOUND);
         Long pending = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) FROM registration
                 WHERE event_id=? AND sport_item_id=? AND status=1 AND is_deleted=0
@@ -50,7 +51,7 @@ public class SportMatchController {
 
     @Operation(summary = "分页查询对阵")
     @GetMapping
-    @PreAuthorize("hasAnyRole('EVENT_ADMIN', 'TEACHER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<IPage<SportMatchVO>> pageMatches(
             @RequestParam(defaultValue = "1") Integer current,
             @RequestParam(defaultValue = "10") Integer size,
@@ -63,7 +64,7 @@ public class SportMatchController {
     }
 
     @GetMapping("/planning")
-    @PreAuthorize("hasAnyRole('EVENT_ADMIN', 'TEACHER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<IPage<MatchPlanningService.RoundRow>> planning(
             @RequestParam(defaultValue = "1") int current, @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) Long eventId, @RequestParam(required = false) Long sportItemId,
@@ -81,14 +82,13 @@ public class SportMatchController {
 
     @Operation(summary = "获取对阵详情")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('EVENT_ADMIN', 'TEACHER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<SportMatch> getById(@PathVariable Long id) {
         SportMatch match = sportMatchService.getById(id);
         if (match == null) {
             throw new BusinessException(ResultCode.NOT_FOUND);
         }
-        eventAccess.requireCompetitionOperator(eventAccess.requireVisible(match.getEventId()));
-        projectCoaches.requireAssigned(match.getSportItemId());
+        eventAccess.requireVisible(match.getEventId());
         return Result.success(match);
     }
 
@@ -104,6 +104,30 @@ public class SportMatchController {
     @PreAuthorize("hasRole('TEACHER')")
     public Result<Integer> generate(@RequestParam Long scheduleId) {
         return Result.success(sportMatchService.generateMatches(scheduleId));
+    }
+
+    @GetMapping("/import-template")
+    @PreAuthorize("hasRole('TEACHER')")
+    public void importTemplate(@RequestParam Long scheduleId, jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        var rows = sportMatchService.importTemplate(scheduleId);
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment;filename=match-roster.xlsx");
+        com.alibaba.excel.EasyExcel.write(response.getOutputStream(), com.sports.modules.match.dto.MatchRosterRow.class)
+                .sheet("参赛名单").doWrite(rows);
+    }
+
+    @PostMapping("/import/preview")
+    @PreAuthorize("hasRole('TEACHER')")
+    public Result<java.util.List<SportMatchService.ImportPair>> previewImport(@RequestParam Long scheduleId,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        return Result.success(sportMatchService.previewImport(scheduleId, file));
+    }
+
+    @PostMapping("/import")
+    @PreAuthorize("hasRole('TEACHER')")
+    public Result<Integer> importMatches(@RequestParam Long scheduleId,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        return Result.success(sportMatchService.importMatches(scheduleId, file));
     }
 
     @Operation(summary = "修改对阵")

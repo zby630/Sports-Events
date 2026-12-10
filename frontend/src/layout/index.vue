@@ -79,6 +79,8 @@
           <div><span class="page-eyebrow">校园体育 / {{ roleLabel }}</span><h1>{{ displayTitle(currentRoute.meta, currentRoute.name) }}</h1><p>{{ pageDescription }}</p></div>
           <span class="page-intro-mark" aria-hidden="true"><el-icon><component :is="currentRoute.meta?.icon || 'Trophy'" /></el-icon></span>
         </div>
+        <el-alert v-if="userStore.isStaff && responsibilityHint" class="mb-10" type="info" show-icon :closable="false"
+          :title="responsibilityHint" />
         <router-view v-slot="{ Component }">
           <transition name="fade" mode="out-in">
             <component :is="Component" />
@@ -128,6 +130,14 @@ const pageDescription = computed(() => ({
   Profile: '管理个人资料与账号信息。'
 } as Record<string, string>)[String(route.name)] || '')
 
+const responsibilityHint = computed(() => {
+  const name = String(route.name)
+  if (name === 'Users') return userStore.isSystemAdmin ? '账号与学院信息由系统管理员维护。' : '可查看账号与学院信息；维护操作由系统管理员负责。'
+  if (name === 'Registrations') return '可查看全部报名；赛事组织者审核公开赛报名，学院负责人审核本学院代表赛报名。'
+  if (name === 'Matches' || name === 'Schedules') return '可查看全部赛程与对阵；项目裁判只维护本人负责的项目。'
+  if (name === 'SportItems') return '可查看全部项目与负责人；赛事组织者维护项目并指派项目裁判。'
+  return ''
+})
 const activeMenu = computed(() => {
   if (userStore.isEventOrganizer && route.name === 'SportItems' && route.query.fromSchedule === '1') return 'schedules'
   return String(route.meta.activeMenu || route.path.slice(1))
@@ -152,13 +162,8 @@ const identityBadges = computed(() => {
   }
   return badges
 })
-function displayTitle(meta?: RouteMeta, routeName?: unknown) {
-  if (routeName === 'Schedules') return userStore.isProjectResponsible ? '赛程安排' : '赛程查看'
-  if (userStore.isSystemAdmin && meta?.adminTitle) return meta.adminTitle
-  if (userStore.isEventOrganizer && meta?.organizerTitle) return meta.organizerTitle
-  if (userStore.isCoach && meta?.coachTitle) return meta.coachTitle
+function displayTitle(meta?: RouteMeta, _routeName?: unknown) {
   if (userStore.isStudent && meta?.studentTitle) return meta.studentTitle
-  if (userStore.isCoach && meta?.viewerTitle) return meta.viewerTitle
   return meta?.title
 }
 const showHomeReturn = computed(() => userStore.isStudent && route.name !== 'Dashboard' && route.name !== 'EventDetail'
@@ -171,8 +176,6 @@ const menuRoutes = computed(() => {
 
   return routes.filter(r => {
     if (r.meta?.hidden) return false
-    if (r.meta?.collegeReview && userStore.isCoach && !userStore.isCollegeResponsible) return false
-    if (r.meta?.projectReferee && userStore.isCoach && !userStore.isProjectResponsible) return false
     const roles = r.meta?.roles as string[] | undefined
     if (!roles || roles.length === 0) return true
     return userRole && roles.includes(userRole)

@@ -10,10 +10,8 @@ import com.sports.modules.system.service.CollegeDirectory;
 import com.sports.security.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 import java.util.List;
-import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
@@ -31,46 +29,7 @@ public class EventAccess {
     private final com.sports.modules.sportitem.service.ProjectCoachAccess projectCoaches;
 
     public void restrict(LambdaQueryWrapper<Event> query) {
-        if (SecurityUtils.isTeacher()) {
-            List<Long> assigned = projectCoaches.assignedEventIds();
-            if (!assigned.isEmpty()) {
-                query.and(visible -> visible.nested(owned -> {
-                    if (isCurrentCollegeResponsible()) {
-                        owned.nested(this::restrictToOwnOpenEvents).or(published -> published.in(Event::getStatus, REGISTRATION, ONGOING, ENDED));
-                    } else {
-                        restrictToOwnOpenEvents(owned);
-                    }
-                }).or(project -> project.in(Event::getId, assigned).in(Event::getStatus, REGISTRATION, ONGOING, ENDED)));
-                return;
-            }
-            if (isCurrentCollegeResponsible()) {
-                query.and(visible -> visible.nested(this::restrictToOwnOpenEvents)
-                        .or(published -> published.in(Event::getStatus, REGISTRATION, ONGOING, ENDED)));
-            } else {
-                restrictToOwnOpenEvents(query);
-            }
-        } else if (SecurityUtils.isStudent()) {
-            query.in(Event::getStatus, REGISTRATION, ONGOING, ENDED);
-        }
-    }
-
-    private void restrictToOwnOpenEvents(LambdaQueryWrapper<Event> query) {
-        String department = SecurityUtils.getLoginUser().getDepartment();
-        if (StringUtils.hasText(department)) {
-            query.eq(Event::getParticipationScope, OPEN).eq(Event::getOrganizer, department);
-        } else {
-            query.eq(Event::getId, -1L);
-        }
-    }
-
-    private boolean ownsOpenEvent(Event event) {
-        String department = SecurityUtils.getLoginUser().getDepartment();
-        return OPEN.equals(event.getParticipationScope()) && StringUtils.hasText(department)
-                && Objects.equals(department, event.getOrganizer());
-    }
-
-    private boolean isCurrentCollegeResponsible() {
-        return colleges.isResponsibleTeacher(SecurityUtils.getUserId(), SecurityUtils.getLoginUser().getCollegeId(), false);
+        if (SecurityUtils.isStudent()) query.in(Event::getStatus, REGISTRATION, ONGOING, ENDED);
     }
 
     public <T> void restrict(LambdaQueryWrapper<T> query, SFunction<T, Long> eventId) {
@@ -82,15 +41,11 @@ public class EventAccess {
     }
 
     public void restrictCompetition(LambdaQueryWrapper<Event> query) {
-        if (SecurityUtils.isTeacher()) {
-            List<Long> assigned = projectCoaches.assignedEventIds();
-            if (assigned.isEmpty()) query.eq(Event::getId, -1L);
-            else query.in(Event::getId, assigned).in(Event::getStatus, REGISTRATION, ONGOING, ENDED);
-        } else restrict(query);
+        restrict(query);
     }
 
     private <T> void restrict(LambdaQueryWrapper<T> query, SFunction<T, Long> eventId, boolean competitionManagement) {
-        if (SecurityUtils.isAdmin()) {
+        if (SecurityUtils.isStaff()) {
             return;
         }
         LambdaQueryWrapper<Event> events = new LambdaQueryWrapper<Event>().select(Event::getId);
@@ -108,11 +63,7 @@ public class EventAccess {
         if (event == null) {
             throw new BusinessException(ResultCode.EVENT_NOT_FOUND);
         }
-        if (SecurityUtils.isTeacher()) {
-            boolean visible = ownsOpenEvent(event) || (List.of(REGISTRATION, ONGOING, ENDED).contains(event.getStatus())
-                    && (isCurrentCollegeResponsible() || projectCoaches.assignedEventIds().contains(event.getId())));
-            if (!visible) throw new BusinessException(ResultCode.FORBIDDEN);
-        } else if (SecurityUtils.isStudent()
+        if (SecurityUtils.isStudent()
                 && !List.of(REGISTRATION, ONGOING, ENDED).contains(event.getStatus())) {
             throw new BusinessException(ResultCode.FORBIDDEN);
         }

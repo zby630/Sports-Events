@@ -73,6 +73,8 @@ public class LoginVO {
      * 学院
      */
     private String college;
+    private Long collegeId;
+    private java.util.List<Long> assignedProjectIds;
     private boolean collegeResponsible;
     private boolean projectResponsible;
     private int assignedProjectCount;

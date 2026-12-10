@@ -79,7 +79,7 @@ public class CompetitionResultServiceImpl extends ServiceImpl<CompetitionResultM
                 .eq(published != null, CompetitionResult::getPublished, published)
                 .orderByAsc(CompetitionResult::getRanking).orderByAsc(CompetitionResult::getId);
         eventAccess.restrict(wrapper, CompetitionResult::getEventId);
-        projectCoaches.restrict(wrapper, CompetitionResult::getSportItemId);
+
 
         return this.page(page, wrapper);
     }
@@ -106,7 +106,7 @@ public class CompetitionResultServiceImpl extends ServiceImpl<CompetitionResultM
     @Transactional(readOnly = true)
     public PublishedResultVO.Preview previewPublication(int current, int size, Long eventId, Long sportItemId) {
         eventAccess.requireVisible(eventId);
-        projectCoaches.requireAssigned(sportItemId);
+
         requireProject(eventId, sportItemId);
         IPage<PublishedResultVO> leaderboard =
                 baseMapper.pageLeaderboard(new Page<>(current, size), eventId, sportItemId, null, true);
@@ -118,7 +118,7 @@ public class CompetitionResultServiceImpl extends ServiceImpl<CompetitionResultM
     @Override
     public List<CompetitionResult> getRankingByEventAndItem(Long eventId, Long sportItemId) {
         eventAccess.requireVisible(eventId);
-        projectCoaches.requireAssigned(sportItemId);
+
         LambdaQueryWrapper<CompetitionResult> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(CompetitionResult::getEventId, eventId)
                 .eq(CompetitionResult::getSportItemId, sportItemId)
@@ -421,7 +421,7 @@ public class CompetitionResultServiceImpl extends ServiceImpl<CompetitionResultM
                 .orderByAsc(CompetitionResult::getRanking)
                 .orderByAsc(CompetitionResult::getId);
         eventAccess.restrict(wrapper, CompetitionResult::getEventId);
-        projectCoaches.restrict(wrapper, CompetitionResult::getSportItemId);
+
         return convertToVOList(this.list(wrapper));
     }
 

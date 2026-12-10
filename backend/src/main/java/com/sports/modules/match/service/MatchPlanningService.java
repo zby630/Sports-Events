@@ -15,7 +15,7 @@ import java.util.List;
 public class MatchPlanningService {
     public record RoundRow(Long eventId, String eventName, Long sportItemId, String sportItemName,
                            int roundNo, String state, int slots, int pairedSlots, int matchCount,
-                           boolean started, boolean registrationClosed, int pending, int approved) {}
+                           boolean canManage, boolean started, boolean registrationClosed, int pending, int approved) {}
 
     private static final String ROUNDS = """
             SELECT e.id AS event_id,e.event_name,p.id AS item_id,p.item_name,p.responsible_coach_id,
@@ -55,9 +55,7 @@ public class MatchPlanningService {
         addFilter(query, arguments, "item_id", sportItemId);
         addFilter(query, arguments, "round_no", roundNo);
         addFilter(query, arguments, "state", state);
-        if (SecurityUtils.isTeacher()) {
-            addFilter(query, arguments, "responsible_coach_id", SecurityUtils.getUserId());
-        }
+
         Long total = jdbc.queryForObject("SELECT COUNT(*)" + query, Long.class, arguments.toArray());
         arguments.add(pageSize);
         arguments.add((page - 1L) * pageSize);
@@ -66,7 +64,8 @@ public class MatchPlanningService {
                          event_id DESC,item_id,round_no LIMIT ? OFFSET ?
                 """, (row, index) -> new RoundRow(row.getLong("event_id"), row.getString("event_name"),
                 row.getLong("item_id"), row.getString("item_name"), row.getInt("round_no"), row.getString("state"),
-                row.getInt("slots"), row.getInt("paired_slots"), row.getInt("match_count"), row.getBoolean("started"),
+                row.getInt("slots"), row.getInt("paired_slots"), row.getInt("match_count"),
+                SecurityUtils.isTeacher() && java.util.Objects.equals(row.getObject("responsible_coach_id", Long.class), SecurityUtils.getUserId()), row.getBoolean("started"),
                 row.getBoolean("registration_closed"), row.getInt("pending"), row.getInt("approved")), arguments.toArray());
         return new Page<RoundRow>(page, pageSize, total == null ? 0 : total).setRecords(rows);
     }

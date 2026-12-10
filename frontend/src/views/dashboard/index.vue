@@ -110,39 +110,17 @@ const metrics = computed(() => [
 
 const shortcuts = computed(() => {
   const entries: { label: string; icon: typeof Trophy; to: RouteLocationRaw }[] = []
-  if (userStore.isSystemAdmin) {
-    entries.push(
-      { label: '用户与学院管理', icon: User, to: { name: 'Users' } },
-      { label: '系统公告', icon: Bell, to: { name: 'News' } },
-      { label: '赛事总览', icon: Trophy, to: { name: 'Events' } },
-      { label: '统计分析', icon: DataAnalysis, to: '/statistics' }
-    )
-    return entries
-  }
-  if (userStore.isEventOrganizer) {
-    entries.push(
+  if (userStore.isStaff) {
+    return [
       { label: '赛事管理', icon: Trophy, to: { name: 'Events' } },
       { label: '报名管理', icon: Document, to: { name: 'Registrations' } },
-      { label: '对阵进度', icon: Flag, to: { name: 'Matches' } },
-      { label: '成绩公示', icon: Medal, to: { name: 'Results' } },
-      { label: '统计分析', icon: DataAnalysis, to: '/statistics' }
-    )
-    return entries
-  }
-  if (userStore.isCoach) {
-    entries.push({ label: '赛事查看', icon: Trophy, to: { name: 'Events' } })
-    if (userStore.isCollegeResponsible) {
-      entries.push({ label: '本院报名审核', icon: Document, to: { name: 'Registrations' } })
-    }
-    entries.push({ label: userStore.isProjectResponsible ? '赛程安排' : '赛程查看', icon: Calendar, to: { name: 'Schedules' } })
-    if (userStore.isProjectResponsible) {
-      entries.push({ label: '对阵管理', icon: Flag, to: { name: 'Matches' } })
-    }
-    entries.push(
+      { label: '赛程安排', icon: Calendar, to: { name: 'Schedules' } },
+      { label: '对阵管理', icon: Flag, to: { name: 'Matches' } },
       { label: '成绩管理', icon: Medal, to: { name: 'Results' } },
-      { label: '统计分析', icon: DataAnalysis, to: '/statistics' }
-    )
-    return entries
+      { label: '新闻公告', icon: Bell, to: { name: 'News' } },
+      { label: '用户管理', icon: User, to: { name: 'Users' } },
+      { label: '统计分析', icon: DataAnalysis, to: { name: 'Statistics' } }
+    ]
   }
   entries.push(
     { label: '赛事浏览', icon: Trophy, to: shortcut({ name: 'Events' }) },

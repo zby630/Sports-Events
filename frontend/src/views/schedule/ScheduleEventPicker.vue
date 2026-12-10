@@ -5,7 +5,7 @@
         <div class="management-title">
           <span class="management-title-icon"><el-icon :size="21"><Calendar /></el-icon></span>
           <div>
-            <h1>{{ userStore.isProjectResponsible ? '赛程安排' : '赛程督导' }}</h1>
+            <h1>赛程安排</h1>
             <p class="management-heading-note">
               {{ userStore.isProjectResponsible ? '选择赛事后，安排本人负责项目的场次并推进开赛' : '选择赛事查看全校赛程进度（具体场次由项目裁判编排）' }}
             </p>

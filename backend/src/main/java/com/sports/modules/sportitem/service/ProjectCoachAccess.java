@@ -1,7 +1,5 @@
 package com.sports.modules.sportitem.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.sports.common.exception.BusinessException;
 import com.sports.common.result.ResultCode;
 import com.sports.security.util.SecurityUtils;
@@ -43,6 +41,10 @@ public class ProjectCoachAccess {
         return count == null ? 0 : count.intValue();
     }
 
+    public List<Long> assignedProjectIds(Long userId) {
+        return jdbc.queryForList("SELECT id FROM sport_item WHERE responsible_coach_id=? AND is_deleted=0", Long.class, userId);
+    }
+
     public List<Long> assignedEventIds() {
         return jdbc.queryForList("SELECT DISTINCT event_id FROM sport_item WHERE responsible_coach_id=? AND is_deleted=0",
                 Long.class, SecurityUtils.getUserId());
@@ -62,13 +64,6 @@ public class ProjectCoachAccess {
             }
             return names;
         }, ids.toArray());
-    }
-
-    public <T> void restrict(LambdaQueryWrapper<T> query, SFunction<T, Long> itemId) {
-        if (SecurityUtils.isTeacher()) {
-            query.inSql(itemId, "SELECT id FROM sport_item WHERE is_deleted=0 AND responsible_coach_id="
-                    + SecurityUtils.getUserId());
-        }
     }
 
     public void requireAssigned(Long itemId) {
@@ -99,21 +94,18 @@ public class ProjectCoachAccess {
     }
 
     public List<Project> projects() {
-        boolean coach = SecurityUtils.isTeacher();
-        String filter = coach ? " AND p.responsible_coach_id=? AND e.status IN (2,3,4)" : "";
-        Object[] args = coach ? new Object[]{SecurityUtils.getUserId()} : new Object[0];
         return jdbc.query("""
                 SELECT p.id,p.event_id,e.event_name,p.item_name,p.result_type,p.result_unit,e.status,e.end_date
                 FROM sport_item p JOIN event e ON e.id=p.event_id AND e.is_deleted=0
                 WHERE p.is_deleted=0
-                """ + filter + " ORDER BY e.start_date DESC,e.id,p.id", (rs, row) -> new Project(
+                """ + " ORDER BY e.start_date DESC,e.id,p.id", (rs, row) -> new Project(
                 rs.getLong("id"), rs.getLong("event_id"), rs.getString("event_name"),
                 rs.getString("item_name"), rs.getString("result_type"), rs.getString("result_unit"),
-                rs.getInt("status"), rs.getObject("end_date", java.time.LocalDate.class)), args);
+                rs.getInt("status"), rs.getObject("end_date", java.time.LocalDate.class)));
     }
 
     public List<Participant> participants(Long itemId) {
-        requireAssigned(itemId);
+        if (!SecurityUtils.isStaff()) throw new BusinessException(ResultCode.FORBIDDEN);
         return jdbc.query("""
                 SELECT r.user_id,COALESCE(NULLIF(u.real_name,''),u.username) AS name,u.student_no,r.team_name
                 FROM registration r JOIN sys_user u ON u.id=r.user_id AND u.is_deleted=0

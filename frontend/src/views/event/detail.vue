@@ -30,7 +30,7 @@
             </el-button>
             <el-button v-if="eventData.id" type="primary" plain @click="showProjects">查看项目</el-button>
             <el-button v-if="canOpenRegistrations" type="primary" @click="goToRegistrations()">
-              {{ userStore.isEventOrganizer ? '报名名单' : '本院报名' }}
+              报名名单
             </el-button>
           </div>
         </div>
@@ -85,7 +85,7 @@
           <div class="card-header">
             <h2 v-if="!userStore.isStudent" class="event-detail-section">运动项目</h2>
             <span v-else>运动项目</span>
-            <el-button v-if="userStore.isEventOrganizer" link type="primary" @click="router.push({ name: 'SportItems', query: { eventId: eventData.id } })">
+            <el-button v-if="userStore.isStaff" link type="primary" @click="router.push({ name: 'SportItems', query: { eventId: eventData.id } })">
               赛事项目安排与指派裁判
             </el-button>
           </div>
@@ -154,7 +154,7 @@
         <span v-if="userStore.isStudent">赛程查看</span>
         <div v-else class="management-heading">
           <h2>赛程预览</h2>
-          <el-button v-if="eventData.id && !userStore.isSystemAdmin" type="primary" link @click="viewProjectSchedule()">查看完整赛程</el-button>
+          <el-button v-if="eventData.id" type="primary" link @click="viewProjectSchedule()">查看完整赛程</el-button>
         </div>
       </template>
       <el-timeline v-if="userStore.isStudent && schedules.length > 0">
@@ -214,7 +214,7 @@
       </el-descriptions>
       <template #footer>
         <el-button @click="projectDialogVisible = false">关闭</el-button>
-        <el-button v-if="activeProject && !userStore.isSystemAdmin" type="primary" plain
+        <el-button v-if="activeProject" type="primary" plain
           @click="viewProjectSchedule(activeProject.id)">
           查看该项目赛程
         </el-button>
@@ -378,10 +378,7 @@ const registerRules: FormRules = {
 const eventRegistrationStatus = computed(() => userStore.isStudent ? registrationStatus(eventData.value) : undefined)
 const canRegister = computed(() => eventRegistrationStatus.value === '报名中'
   && eventData.value.collegeRegistrationEligible !== false)
-const canOpenRegistrations = computed(() => !!eventData.value.id && (
-  (userStore.isEventOrganizer && eventData.value.status !== 1)
-  || (userStore.isCollegeResponsible && eventData.value.participationScope === 'COLLEGE' && [2, 3, 4].includes(eventData.value.status))
-))
+const canOpenRegistrations = computed(() => !!eventData.value.id && userStore.isStaff)
 
 function scoreDescription(item: SportItem) {
   const names: Record<string, string> = { TIME: '计时', DISTANCE: '计距', SCORE: '计分/计数', WIN_LOSS: '胜负' }

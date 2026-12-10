@@ -18,6 +18,7 @@ public class RegistrationVO {
     public record ProjectSummary(java.time.LocalDate deadline, int maxPerCollege, boolean team,
                                  int pending, int approved, java.util.List<CollegeCount> colleges) {}
 
+    private boolean canReview;
     private Long id;
     private Long eventId;
 

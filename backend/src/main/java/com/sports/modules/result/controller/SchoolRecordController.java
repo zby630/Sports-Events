@@ -20,13 +20,13 @@ public class SchoolRecordController {
     public record Submission(@NotNull Long resultId, @NotNull LocalDate achievedOn) {}
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('STUDENT', 'TEACHER', 'EVENT_ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('STUDENT', 'SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<List<SchoolRecordService.RecordRow>> list() {
         return Result.success(service.publishedRecords());
     }
 
     @GetMapping("/manage")
-    @PreAuthorize("hasAnyRole('TEACHER', 'EVENT_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<List<SchoolRecordService.RecordRow>> manage() {
         return Result.success(service.managementRecords());
     }

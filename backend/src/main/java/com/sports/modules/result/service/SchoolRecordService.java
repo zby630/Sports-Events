@@ -82,10 +82,6 @@ public class SchoolRecordService {
                 ORDER BY CASE sc.status WHEN 'NEEDS_REVIEW' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END,
                     sc.update_time DESC, sc.result_id DESC
                 """;
-        if (SecurityUtils.isTeacher()) {
-            return jdbc.query(RECORD_ROWS + " WHERE i.responsible_coach_id = ? " + order, ROW_MAPPER,
-                    SecurityUtils.getUserId());
-        }
         return jdbc.query(RECORD_ROWS + order, ROW_MAPPER);
     }
 

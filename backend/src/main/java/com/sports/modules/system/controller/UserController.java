@@ -28,14 +28,14 @@ public class UserController {
 
     @Operation(summary = "分页查询用户")
     @GetMapping
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<IPage<UserVO>> pageUsers(UserQueryDTO queryDTO) {
         return Result.success(sysUserService.pageUsers(queryDTO));
     }
 
     @Operation(summary = "获取用户详情")
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<UserVO> getUserById(@PathVariable Long id) {
         return Result.success(sysUserService.getUserById(id));
     }

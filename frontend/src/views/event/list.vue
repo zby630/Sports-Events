@@ -25,7 +25,7 @@
           <div class="management-title">
             <span class="management-title-icon"><el-icon :size="21"><Trophy /></el-icon></span>
             <div>
-              <h1>{{ userStore.isEventOrganizer ? '赛事管理' : userStore.isSystemAdmin ? '赛事总览' : '赛事查看' }}</h1>
+              <h1>赛事管理</h1>
               <p v-if="userStore.isSystemAdmin" class="management-heading-note">
                 系统管理员只读监管视图，赛事立项与编排由赛事组织者及项目裁判执行
               </p>
@@ -168,7 +168,7 @@
         <el-table-column label="操作" :width="userStore.isEventOrganizer ? 214 : 132">
           <template #default="{ row }">
             <div class="management-actions event-row-actions">
-              <RouterLink v-if="!userStore.isSystemAdmin" class="project-link" :to="{ name: 'Schedules', query: { eventId: row.id } }">看赛程</RouterLink>
+              <RouterLink v-if="userStore.isStaff" class="project-link" :to="{ name: 'Schedules', query: { eventId: row.id } }">看赛程</RouterLink>
               <RouterLink v-else class="project-link" :to="eventDetailLink(row.id)">查看详情</RouterLink>
               <el-button v-if="userStore.isEventOrganizer && [1, 2].includes(row.status)" type="primary" link @click="handleEdit(row)">编辑</el-button>
               <el-button v-if="userStore.isEventOrganizer && row.status === 1" type="success" link @click="handlePublish(row)">发布</el-button>

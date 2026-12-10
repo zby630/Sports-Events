@@ -69,7 +69,7 @@ public class StatisticsController {
                 .flatMap(row -> roster.participantIds(row).stream()).distinct().count());
         data.put("totalRegistrations", registrations.size());
         var scoreQuery = withEvents(new LambdaQueryWrapper<CompetitionResult>(), CompetitionResult::getEventId, eventIds);
-        projectCoaches.restrict(scoreQuery, CompetitionResult::getSportItemId);
+
         data.put("totalResults", competitionResultService.count(scoreQuery));
 
         return Result.success(data);
@@ -109,13 +109,13 @@ public class StatisticsController {
     @GetMapping("/score-distribution")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<List<Map<String, Object>>> getScoreDistribution(@RequestParam Long eventId) {
-        eventAccess.requireCompetitionOperator(eventAccess.requireVisible(eventId));
+        eventAccess.requireVisible(eventId);
         // 获取该赛事的所有成绩
         LambdaQueryWrapper<CompetitionResult> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(CompetitionResult::getEventId, eventId)
                 .isNotNull(CompetitionResult::getRanking)
                 .orderByAsc(CompetitionResult::getRanking);
-        projectCoaches.restrict(wrapper, CompetitionResult::getSportItemId);
+
         List<CompetitionResult> results = competitionResultService.list(wrapper);
 
         // 按名次范围分组统计
@@ -260,16 +260,6 @@ public class StatisticsController {
         var registrations = new LambdaQueryWrapper<Registration>();
         if (!SecurityUtils.isStudent()) {
             eventAccess.restrict(registrations, Registration::getEventId);
-            if (SecurityUtils.isTeacher()) {
-                Long collegeId = SecurityUtils.getLoginUser().getCollegeId();
-                boolean responsible = colleges.isResponsibleTeacher(SecurityUtils.getUserId(), collegeId, false);
-                if (responsible) {
-                    registrations.eq(Registration::getCollegeId, collegeId)
-                            .inSql(Registration::getEventId, "SELECT id FROM event WHERE is_deleted=0 AND participation_scope='COLLEGE'");
-                } else {
-                    registrations.eq(Registration::getCollegeId, -1L);
-                }
-            }
         }
         if (SecurityUtils.isStudent()) {
             var mine = registrationService.getMyRegistrations();
@@ -285,7 +275,7 @@ public class StatisticsController {
         } else {
             var results = new LambdaQueryWrapper<CompetitionResult>();
             eventAccess.restrictCompetition(results, CompetitionResult::getEventId);
-            projectCoaches.restrict(results, CompetitionResult::getSportItemId);
+
             data.put("totalResults", competitionResultService.count(results));
         }
 

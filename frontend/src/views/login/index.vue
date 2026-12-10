@@ -56,11 +56,12 @@
           <router-link to="/register">立即注册</router-link>
         </div>
       </el-form>
-      <div class="demo-accounts">
-        <p>快捷登录 <span>选择账号快速填入</span></p>
-        <button type="button" @click="fillDemo('admin', '123456')"><el-icon><UserFilled /></el-icon>管理员</button>
-        <button type="button" @click="fillDemo('teacher1', '123456')"><el-icon><Medal /></el-icon>教练</button>
-        <button type="button" @click="fillDemo('student1', '123456')"><el-icon><Reading /></el-icon>学生</button>
+      <div class="role-logins">
+        <p>按角色快捷登录 <span>点击进入对应工作空间</span></p>
+        <button v-for="account in quickAccounts" :key="account.username" type="button"
+          :disabled="loading" @click="quickLogin(account.username)">
+          <strong>{{ account.label }}</strong><span>{{ account.duty }}</span>
+        </button>
       </div>
       </div>
     </div>
@@ -97,9 +98,19 @@ const rules: FormRules = {
   ]
 }
 
-function fillDemo(username: string, password: string) {
+const quickAccounts = [
+  { label: '系统管理员', username: 'admin', duty: '账号、学院与系统公告' },
+  { label: '赛事组织者', username: 'demo_manager', duty: '赛事组织与成绩公示' },
+  { label: '学院负责人', username: 'demo_coach01', duty: '本学院报名审核' },
+  { label: '裁判', username: 'teacher2', duty: '负责项目的赛务与成绩' },
+  { label: '老师', username: 'teacher_view', duty: '查看赛事与业务信息' },
+  { label: '学生', username: 'student1', duty: '报名、赛程与成绩查询' }
+]
+async function quickLogin(username: string) {
+  if (loading.value) return
   loginForm.username = username
-  loginForm.password = password
+  loginForm.password = '123456'
+  await handleLogin()
 }
 
 async function handleLogin() {
@@ -127,6 +138,13 @@ async function handleLogin() {
 </script>
 
 <style lang="scss" scoped>
+.role-logins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #edf1ee;
+  p { grid-column: 1 / -1; font-size: 12px; color: #536e62; margin: 0 0 4px; span { display: block; margin-top: 5px; color: #8c9d96; font-size: 11px; } }
+  button { text-align: left; padding: 11px; border-radius: 8px; border: 1px solid #e0eae4; background: #f6faf7; color: #365d4d; cursor: pointer;
+    strong { display: block; font-size: 12px; } span { display: block; font-size: 10px; margin-top: 5px; color: #80978b; } &:hover { background: #eaf5ee; border-color: #87b49d; } &:disabled { opacity: .6; cursor: wait; }
+  }
+}
+
 .login-container { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; background: radial-gradient(ellipse at 15% 20%, #e4eeea, transparent 55%), #f2f5f3; }
 .auth-shell { display: grid; grid-template-columns: 1fr 1fr; width: min(1060px, 100%); min-height: 620px; background: #fff; border: 1px solid #e1e9e5; border-radius: 22px; overflow: hidden; box-shadow: 0 20px 70px rgb(29 62 51 / 8%); }
 .login-brand { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 42px; background: #183c38; color: #e8f5ee; }

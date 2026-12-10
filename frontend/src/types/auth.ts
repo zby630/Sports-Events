@@ -30,6 +30,8 @@ export interface LoginVO {
   role: string
   roleName: string
   avatar?: string
+  collegeId?: number
+  assignedProjectIds?: number[]
   collegeResponsible?: boolean
   projectResponsible?: boolean
   assignedProjectCount?: number

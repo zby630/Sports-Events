@@ -68,7 +68,7 @@ public class SportMatchServiceImpl extends ServiceImpl<SportMatchMapper, SportMa
                 .orderByAsc(SportMatch::getMatchTime)
                 .orderByAsc(SportMatch::getId);
         eventAccess.restrictCompetition(wrapper, SportMatch::getEventId);
-        projectCoaches.restrict(wrapper, SportMatch::getSportItemId);
+
         IPage<SportMatch> matchPage = this.page(page, wrapper);
 
         List<SportMatchVO> voList = convertToVOList(matchPage.getRecords());
@@ -220,8 +220,19 @@ public class SportMatchServiceImpl extends ServiceImpl<SportMatchMapper, SportMa
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public int generateMatches(Long scheduleId) {
+        GenerationContext context = prepareGeneration(scheduleId);
+        List<Long> players = new ArrayList<>(context.players());
+        Collections.shuffle(players);
+        return saveGenerated(context, players);
+    }
+
+    private record GenerationContext(List<Schedule> slots, List<Long> players) {}
+
+    private GenerationContext prepareGeneration(Long scheduleId) {
+        // After waiting for the event lock, re-read committed round state. A repeatable-read
+        // snapshot taken by the initial schedule lookup could otherwise permit a second import.
         Schedule initial = requireSchedule(scheduleId);
         Event event = eventAccess.lockActive(initial.getEventId());
         eventAccess.requireCompetitionOperator(event);
@@ -244,7 +255,11 @@ public class SportMatchServiceImpl extends ServiceImpl<SportMatchMapper, SportMa
         if (slots.size() > players.size() / 2) {
             throw new BusinessException("本轮预留的场次多于对阵数，请先调整场次");
         }
-        Collections.shuffle(players);
+        return new GenerationContext(slots, players);
+    }
+
+    private int saveGenerated(GenerationContext context, List<Long> players) {
+        List<Schedule> slots = context.slots();
         List<SportMatch> matches = new ArrayList<>();
         for (int i = 0; i < players.size(); i += 2) {
             Schedule slot = slots.get((i / 2) % slots.size());
@@ -259,6 +274,53 @@ public class SportMatchServiceImpl extends ServiceImpl<SportMatchMapper, SportMa
         }
         this.saveBatch(matches);
         return matches.size();
+    }
+
+    private List<com.sports.modules.sportitem.service.ProjectCoachAccess.Participant> importParticipants(GenerationContext context) {
+        List<Long> eligible = context.players();
+        var participants = projectCoaches.participants(context.slots().get(0).getSportItemId()).stream()
+                .filter(person -> eligible.contains(person.userId())).toList();
+        if (participants.size() != eligible.size()) {
+            throw new BusinessException("本轮部分参赛账号或报名已失效，请先核对完整名单");
+        }
+        return participants;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class, isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public List<com.sports.modules.match.dto.MatchRosterRow> importTemplate(Long scheduleId) {
+        GenerationContext context = prepareGeneration(scheduleId);
+        return importParticipants(context).stream().map(person -> {
+            var row = new com.sports.modules.match.dto.MatchRosterRow();
+            row.setStudentNo(person.studentNo()); row.setName(person.realName()); row.setTeamName(person.teamName());
+            return row;
+        }).toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class, isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public List<ImportPair> previewImport(Long scheduleId, org.springframework.web.multipart.MultipartFile file) {
+        GenerationContext context = prepareGeneration(scheduleId);
+        var participants = importParticipants(context);
+        List<Long> ordered = com.sports.modules.match.service.MatchRosterImport.parse(file, participants);
+        var names = participants.stream().collect(Collectors.toMap(
+                com.sports.modules.sportitem.service.ProjectCoachAccess.Participant::userId,
+                p -> StringUtils.hasText(p.teamName()) ? p.teamName() + "（" + p.realName() + "）" : p.realName()));
+        List<ImportPair> preview = new ArrayList<>();
+        for (int i = 0; i < ordered.size(); i += 2) {
+            Schedule slot = context.slots().get((i / 2) % context.slots().size());
+            preview.add(new ImportPair(names.get(ordered.get(i)), names.get(ordered.get(i + 1)),
+                    slot.getScheduleName(), slot.getMatchDate() + " " + slot.getStartTime(), slot.getLocation()));
+        }
+        return preview;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class, isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public int importMatches(Long scheduleId, org.springframework.web.multipart.MultipartFile file) {
+        GenerationContext context = prepareGeneration(scheduleId);
+        List<Long> ordered = com.sports.modules.match.service.MatchRosterImport.parse(file, importParticipants(context));
+        return saveGenerated(context, ordered);
     }
 
     @Override

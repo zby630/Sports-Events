@@ -76,6 +76,10 @@ public class SecurityUtils {
     /**
      * 判断是否为教练
      */
+    public static boolean isStaff() {
+        return isAdmin() || isTeacher();
+    }
+
     public static boolean isTeacher() {
         return "TEACHER".equals(getRole());
     }

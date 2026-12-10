@@ -1,13 +1,9 @@
 <template>
   <div class="page-container">
     <el-card shadow="never">
-      <template v-if="userStore.isCoach" #header>
-        <span>{{ userStore.userInfo?.college ? `${userStore.userInfo.college} · 学院代表赛报名审核` : '本学院报名审核' }}</span>
-        <el-tag class="ml-10" size="small" effect="plain">学院负责人</el-tag>
-      </template>
-      <template v-else-if="userStore.isEventOrganizer" #header>
-        <span>报名管理（双轨审核）</span>
-        <el-tag class="ml-10" size="small" effect="plain">校园公开赛由赛事组织者审核 · 学院代表赛由各学院负责人审核</el-tag>
+      <template #header>
+        <span>报名管理</span>
+        <el-tag class="ml-10" size="small" effect="plain">公开赛由赛事组织者审核 · 学院代表赛由本院负责人审核</el-tag>
       </template>
       <!-- 搜索表单 -->
       <el-form :inline="true" class="search-form" @submit.prevent="search">
@@ -51,9 +47,9 @@
       <div v-if="projectSummary" class="mb-10">
         <strong>待审核 {{ projectSummary.pending }}{{ summaryUnit }}，已通过 {{ projectSummary.approved }}{{ summaryUnit }}</strong>
         <span v-if="projectSummary.maxPerCollege" class="ml-10">
-          {{ userStore.isCoach ? '本院剩余 ' + Math.max(0, projectSummary.maxPerCollege - projectSummary.pending - projectSummary.approved) : '每学院上限 ' + projectSummary.maxPerCollege }}{{ summaryUnit }}
+          {{ '每学院上限 ' + projectSummary.maxPerCollege }}{{ summaryUnit }}
         </span>
-        <div v-if="userStore.isEventOrganizer && projectSummary.colleges.length" class="mt-10">
+        <div v-if="projectSummary.colleges.length" class="mt-10">
           <el-tag v-for="college in projectSummary.colleges" :key="college.college" class="mr-10 mb-10" effect="plain">
             {{ college.college }} · 已通过 {{ college.approved }}{{ summaryUnit }} · 待审核 {{ college.pending }}{{ summaryUnit }}
           </el-tag>
@@ -296,10 +292,7 @@ function search() {
 }
 
 function canReview(row: any) {
-  if (row.status !== 'PENDING' || ![2, 3].includes(row.eventStatus)) return false
-  if (userStore.isCoach) return row.participationScope === 'COLLEGE'
-  if (userStore.isEventOrganizer) return row.participationScope !== 'COLLEGE'
-  return false
+  return row.canReview === true
 }
 
 function selectRows(rows: any[]) {

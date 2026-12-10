@@ -148,7 +148,7 @@ public class NewsServiceImpl extends ServiceImpl<NewsMapper, News> implements Ne
                 .orderByDesc(News::getPublishTime)
                 .orderByDesc(News::getCreateTime);
 
-        if (!SecurityUtils.isAdmin()) {
+        if (!SecurityUtils.isStaff()) {
             wrapper.le(News::getPublishTime, publicationNow());
         }
         wrapper.orderByDesc(News::getId);

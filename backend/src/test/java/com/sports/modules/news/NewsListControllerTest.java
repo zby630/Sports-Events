@@ -43,10 +43,10 @@ class NewsListControllerTest {
     @CsvSource(value = {
             "ADMIN,OMITTED,NULL", "ADMIN,EMPTY,NULL", "ADMIN,0,0", "ADMIN,1,1", "ADMIN,2,2",
             "EVENT_ADMIN,OMITTED,NULL", "EVENT_ADMIN,EMPTY,NULL", "EVENT_ADMIN,0,0", "EVENT_ADMIN,2,2",
-            "TEACHER,OMITTED,1", "TEACHER,0,1", "TEACHER,2,1",
+            "TEACHER,OMITTED,NULL", "TEACHER,0,0", "TEACHER,2,2",
             "STUDENT,OMITTED,1", "STUDENT,EMPTY,1", "STUDENT,0,1", "STUDENT,2,1"
     }, nullValues = "NULL")
-    void listAcceptsOptionalStatusAndRestrictsNonAdminsToPublished(String role, String status, Integer expected) throws Exception {
+    void listAcceptsOptionalStatusAndRestrictsStudentsToPublished(String role, String status, Integer expected) throws Exception {
         LoginUser user = new LoginUser();
         user.setUserId(1L);
         user.setRole(role);

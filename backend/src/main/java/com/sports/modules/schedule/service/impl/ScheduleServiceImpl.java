@@ -70,7 +70,7 @@ public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule> i
             }
         }
         eventAccess.restrict(wrapper, Schedule::getEventId);
-        projectCoaches.restrict(wrapper, Schedule::getSportItemId);
+
         if (SecurityUtils.isStudent()) {
             wrapper.apply("(schedule.matches_published=1 OR schedule.status IN (2,3) OR NOT EXISTS "
                     + "(SELECT 1 FROM sport_item p WHERE p.id=schedule.sport_item_id AND p.is_deleted=0 AND "
@@ -86,7 +86,6 @@ public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule> i
         Schedule schedule = getById(id);
         if (schedule == null) throw new BusinessException(ResultCode.SCHEDULE_NOT_FOUND);
         eventAccess.requireVisible(schedule.getEventId());
-        if (SecurityUtils.isTeacher()) projectCoaches.requireAssigned(schedule.getSportItemId());
         SportItem item = sportItemService.getById(schedule.getSportItemId());
         if (SecurityUtils.isStudent() && item != null && item.needsMatch()
                 && !Boolean.TRUE.equals(schedule.getMatchesPublished()) && !java.util.List.of(2, 3).contains(schedule.getStatus())) {

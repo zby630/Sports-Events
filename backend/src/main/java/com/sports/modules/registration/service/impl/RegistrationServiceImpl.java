@@ -246,7 +246,7 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
         if (item == null || !eventId.equals(item.getEventId())) {
             throw new BusinessException(ResultCode.SPORT_ITEM_NOT_FOUND);
         }
-        Long collegeId = SecurityUtils.isTeacher() ? requireReviewerCollege(false) : null;
+        Long collegeId = null;
         List<RegistrationVO.CollegeCount> groups = jdbcTemplate.query("""
                         SELECT COALESCE(c.name, r.college, '未填学院') AS academy,
                                SUM(r.status=1) AS pending, SUM(r.status=2) AS approved
@@ -293,10 +293,6 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
 
         wrapper.orderByDesc(Registration::getId);
         eventAccess.restrict(wrapper, Registration::getEventId);
-        if (SecurityUtils.isTeacher()) {
-            wrapper.eq(Registration::getCollegeId, requireReviewerCollege(false))
-                    .inSql(Registration::getEventId, "SELECT id FROM event WHERE is_deleted=0 AND participation_scope='COLLEGE'");
-        }
         return wrapper;
     }
 
@@ -375,6 +371,13 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
         return registrations.stream().map(registration -> {
             RegistrationVO vo = new RegistrationVO();
             BeanUtils.copyProperties(registration, vo);
+            Event reviewEvent = eventMap.get(registration.getEventId());
+            boolean collegeLead = SecurityUtils.isTeacher()
+                    && java.util.Objects.equals(registration.getCollegeId(), SecurityUtils.getLoginUser().getCollegeId())
+                    && colleges.isResponsibleTeacher(SecurityUtils.getUserId(), registration.getCollegeId(), false);
+            vo.setCanReview(registration.getStatus() == 1 && reviewEvent != null
+                    && List.of(2, 3).contains(reviewEvent.getStatus())
+                    && (EventAccess.COLLEGE.equals(reviewEvent.getParticipationScope()) ? collegeLead : SecurityUtils.isEventOrganizer()));
 
             Event event = eventMap.get(registration.getEventId());
             if (event != null) {

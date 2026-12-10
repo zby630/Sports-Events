@@ -37,7 +37,7 @@
           </el-button>
         </div>
         <el-empty v-if="!planningProjects.length && !planningLoading" :image-size="65"
-          :description="userStore.isCoach ? '本赛事暂无指派给你负责的项目' : '本赛事暂无运动项目'">
+          :description="'本赛事暂无运动项目'">
           <el-button v-if="canMaintainProjects" type="primary" @click="openEventProjects(true)">新增项目</el-button>
         </el-empty>
         <div v-else-if="planningProjects.length">
@@ -345,7 +345,7 @@ type ScheduleQuery = {
 }
 
 const canEditSchedules = computed(() => userStore.isCoach && userStore.isProjectResponsible)
-const usesWorkspace = computed(() => userStore.isEventOrganizer || canEditSchedules.value)
+const usesWorkspace = computed(() => userStore.isStaff)
 const defaultView: View = usesWorkspace.value ? 'table' : 'agenda'
 const defaultSize = usesWorkspace.value ? 10 : 20
 const pageSizes = [10, 20, 50, 100]
@@ -400,7 +400,7 @@ const selectedActiveProject = computed(() => selectedPlanningProject.value?.stat
 function isOwnProject(sportItemId?: number | null) {
   if (!canEditSchedules.value || !sportItemId) return false
   const project = planningProjects.value.find(item => item.id === sportItemId)
-  if (!project) return true
+  if (!project) return false
   return project.responsibleCoachId === userStore.userInfo?.userId
 }
 const visiblePlanningProjects = computed(() => {
@@ -567,9 +567,7 @@ async function loadPlanningEvent(eventId: number | null) {
     ])
     if (request === planningRequest) {
       planningEvent.value = event.data
-      planningProjects.value = userStore.isCoach
-        ? projects.data.filter(project => project.responsibleCoachId === userStore.userInfo?.userId)
-        : projects.data
+      planningProjects.value = projects.data
     }
   } catch {
     if (request === planningRequest) planningFailed.value = true

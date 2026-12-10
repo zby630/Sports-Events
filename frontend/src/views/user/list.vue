@@ -34,7 +34,7 @@
           </el-form>
 
           <!-- 操作按钮 -->
-          <div class="mb-10">
+          <div v-if="userStore.isSystemAdmin" class="mb-10">
             <el-button v-if="queryParams.role === 'COLLEGE_RESPONSIBLE'" type="primary" @click="activeTab = 'colleges'">
               指定学院负责人
             </el-button>
@@ -65,7 +65,7 @@
             <el-table-column prop="phone" label="电话" width="120" />
             <el-table-column prop="email" label="邮箱" min-width="150" show-overflow-tooltip />
             <el-table-column prop="createTime" label="创建时间" width="160" />
-            <el-table-column label="操作" width="200" fixed="right">
+            <el-table-column v-if="userStore.isSystemAdmin" label="操作" width="200" fixed="right">
               <template #default="{ row }">
                 <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
                 <el-button type="warning" link @click="handleResetPassword(row)">重置密码</el-button>
@@ -97,7 +97,7 @@
           <div class="college-toolbar">
             <el-input v-model="collegeSearch" clearable aria-label="查找学院或负责人"
               placeholder="搜索学院、负责人或工号" />
-            <el-button type="primary" :disabled="collegeSaving || managedCollegesLoading" @click="editCollege()">
+            <el-button v-if="userStore.isSystemAdmin" type="primary" :disabled="collegeSaving || managedCollegesLoading" @click="editCollege()">
               <el-icon><Plus /></el-icon>新增学院
             </el-button>
           </div>
@@ -118,7 +118,7 @@
             <el-table-column label="工号" min-width="95" show-overflow-tooltip>
               <template #default="{ row }">{{ row.responsibleTeacher?.workNumber || '—' }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="178">
+            <el-table-column v-if="userStore.isSystemAdmin" label="操作" width="178">
               <template #default="{ row }">
                 <div class="college-actions">
                   <el-button type="primary" link :disabled="collegeSaving || responsibleSaving" @click="showResponsiblePicker(row)">
@@ -236,6 +236,7 @@
 </template>
 
 <script setup lang="ts">
+import { useUserStore } from "@/stores/user"
 import { computed, ref, reactive, onMounted, watch } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, FormInstance, FormRules } from 'element-plus'
@@ -283,6 +284,7 @@ const responsibleSaving = ref(false)
 const createForCollege = ref<ManagedCollege | null>(null)
 const editingCollegeAccount = ref(false)
 const accountRoles = ['ADMIN', 'EVENT_ADMIN', 'TEACHER', 'STUDENT'] as const
+const userStore = useUserStore()
 const filterRoles = ['ADMIN', 'EVENT_ADMIN', 'COLLEGE_RESPONSIBLE', 'TEACHER', 'STUDENT'] as const
 const roleLabels: Record<string, string> = {
   ADMIN: '系统管理员',

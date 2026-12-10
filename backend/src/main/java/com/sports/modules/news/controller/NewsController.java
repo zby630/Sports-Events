@@ -37,7 +37,7 @@ public class NewsController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Integer status) {
         // A null status means all statuses for administrators; avoid unboxing it to an int.
-        if (!SecurityUtils.isAdmin()) {
+        if (!SecurityUtils.isStaff()) {
             status = 1;
         }
         return Result.success(newsService.pageNewsVO(current, size, title, type, status));
@@ -47,7 +47,7 @@ public class NewsController {
     @GetMapping("/{id}")
     public Result<News> getById(@PathVariable Long id) {
         News news = newsService.getById(id);
-        if (news == null || (!SecurityUtils.isAdmin()
+        if (news == null || (!SecurityUtils.isStaff()
                 && (!Integer.valueOf(1).equals(news.getStatus()) || news.getPublishTime() == null
                 || news.getPublishTime().isAfter(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Shanghai")).withNano(0))))) {
             throw new BusinessException(ResultCode.NOT_FOUND);

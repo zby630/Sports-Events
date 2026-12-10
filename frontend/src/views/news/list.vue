@@ -13,7 +13,7 @@
             <el-option label="通知" value="NOTICE" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="isAdmin" label="状态">
+        <el-form-item v-if="userStore.isStaff" label="状态">
           <el-select v-model="queryParams.status" placeholder="请选择" clearable>
             <el-option label="草稿" :value="0" />
             <el-option label="已发布" :value="1" />
@@ -48,7 +48,7 @@
         </el-table-column>
         <el-table-column prop="authorName" label="作者" width="100" />
         <el-table-column prop="viewCount" label="浏览量" width="100" />
-        <el-table-column prop="statusName" label="状态" width="100" v-if="isAdmin">
+        <el-table-column prop="statusName" label="状态" width="100" v-if="userStore.isStaff">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">{{ row.statusName }}</el-tag>
           </template>

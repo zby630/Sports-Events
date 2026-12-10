@@ -162,6 +162,8 @@ public class AuthServiceImpl implements AuthService {
                 .avatar(user.getAvatar())
                 .studentNo(user.getStudentNo())
                 .college(user.getCollege())
+                .collegeId(user.getCollegeId())
+                .assignedProjectIds(isTeacher ? projectCoaches.assignedProjectIds(user.getId()) : java.util.List.of())
                 .collegeResponsible(isTeacher && colleges.isResponsibleTeacher(user.getId(), user.getCollegeId(), false))
                 .projectResponsible(assignedProjects > 0)
                 .assignedProjectCount(assignedProjects)

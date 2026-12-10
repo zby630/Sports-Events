@@ -80,7 +80,7 @@ public class RegistrationController {
 
     @Operation(summary = "分页查询报名列表")
     @GetMapping
-    @PreAuthorize("hasAnyRole('EVENT_ADMIN', 'TEACHER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<PageResult<RegistrationVO>> pageRegistrations(
             @RequestParam(defaultValue = "1") Integer current,
             @RequestParam(defaultValue = "10") Integer size,
@@ -93,7 +93,7 @@ public class RegistrationController {
     public record BatchReview(List<Long> ids, String status, String reason) {}
 
     @GetMapping("/project-summary")
-    @PreAuthorize("hasAnyRole('EVENT_ADMIN', 'TEACHER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public Result<RegistrationVO.ProjectSummary> summarizeProject(@RequestParam Long eventId, @RequestParam Long sportItemId) {
         return Result.success(registrationService.summarizeProject(eventId, sportItemId));
     }
@@ -106,7 +106,7 @@ public class RegistrationController {
     }
 
     @GetMapping("/export")
-    @PreAuthorize("hasAnyRole('EVENT_ADMIN', 'TEACHER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'EVENT_ADMIN', 'TEACHER')")
     public void export(@RequestParam Long eventId, @RequestParam(required = false) Long sportItemId,
                        @RequestParam(required = false) String status, HttpServletResponse response) throws IOException {
         eventAccess.requireVisible(eventId);

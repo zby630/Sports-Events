@@ -1,7 +1,7 @@
 <template>
   <div class="page-container">
     <el-alert v-if="userStore.isCoach" type="info" :closable="false" class="mb-10" show-icon
-      :title="entryProjects.length ? '仅显示你负责项目的成绩，可录入、编辑、导入并提报校纪录；由赛事组织者复核并统一公示。' : '尚未指派竞赛项目，请联系赛事组织者在「赛事项目安排」中指派项目裁判。'" />
+      :title="userStore.isProjectResponsible ? '可查看全部项目成绩；仅能录入、编辑本人负责项目的成绩，公示由赛事组织者执行。' : '可查看全部项目成绩；获指派项目裁判职责后，可维护本人负责项目的成绩。'" />
     <el-alert v-else-if="userStore.isEventOrganizer" type="info" :closable="false" class="mb-10" show-icon
       title="赛事组织者负责复核各项目裁判提交的成绩并正式公示，成绩录入由各项目裁判执行。" />
     <el-card shadow="never">
@@ -20,7 +20,7 @@
             <el-option v-for="item in sportItemOptions" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="userStore.isEventOrganizer" label="公示状态">
+        <el-form-item v-if="userStore.isStaff" label="公示状态">
           <el-select v-model="queryParams.published" class="result-status-filter" placeholder="全部状态" clearable>
             <el-option label="已公示" :value="true" />
             <el-option label="未公示" :value="false" />
@@ -34,13 +34,13 @@
 
       <!-- 操作按钮 -->
       <div class="mb-10">
-        <el-button v-if="userStore.isCoach" type="primary" :disabled="!entryProjects.length" @click="handleAdd">
+        <el-button v-if="userStore.isProjectResponsible" type="primary" :disabled="!entryProjects.length" @click="handleAdd">
           <el-icon><Plus /></el-icon>录入成绩
         </el-button>
         <el-button type="success" @click="handleExport">
           <el-icon><Download /></el-icon>导出成绩
         </el-button>
-        <el-button v-if="userStore.isCoach" type="warning" :disabled="!entryProjects.length" @click="handleImport">
+        <el-button v-if="userStore.isProjectResponsible" type="warning" :disabled="!entryProjects.length" @click="handleImport">
           <el-icon><Upload /></el-icon>导入成绩
         </el-button>
         <el-button v-if="userStore.isEventOrganizer" type="primary" :disabled="!queryParams.eventId || !queryParams.sportItemId"
@@ -95,8 +95,8 @@
         <el-table-column prop="id" label="编号" width="72" />
         <el-table-column label="操作" :width="userStore.isCoach ? 155 : 96" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="userStore.isCoach" type="primary" link @click="handleEdit(row)">编辑</el-button>
-            <el-button v-if="userStore.isCoach && canSubmitRecord(row)" type="primary" link @click="submitRecord(row)">提报校纪录</el-button>
+            <el-button v-if="userStore.managesProject(row.sportItemId)" type="primary" link @click="handleEdit(row)">编辑</el-button>
+            <el-button v-if="userStore.managesProject(row.sportItemId) && canSubmitRecord(row)" type="primary" link @click="submitRecord(row)">提报校纪录</el-button>
             <el-button v-if="userStore.isEventOrganizer" type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -426,7 +426,7 @@ async function onEventChange(eventId: number) {
   formData.userId = null
   participantOptions.value = []
   await loadEventOptions()
-  formSportItemOptions.value = entryProjects.value.filter(project => project.eventId === eventId)
+  formSportItemOptions.value = entryProjects.value.filter(project => project.eventId === eventId && userStore.managesProject(project.id))
 }
 
 async function onSportItemChange(sportItemId: number) {

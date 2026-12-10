@@ -4,7 +4,7 @@
       <template #header>
         <div class="management-heading">
           <div>
-            <h1>{{ userStore.isCoach ? '对阵管理' : '对阵进度（督导）' }}</h1>
+            <h1>对阵管理</h1>
             <p v-if="userStore.isEventOrganizer" class="management-heading-note">
               赛事组织者只读督导视图，具体对阵抽签、按轮发布与比分录入由各项目裁判执行
             </p>
@@ -46,7 +46,7 @@
       <MatchPlanningPanel v-if="view === 'planning' || (queryParams.sportItemId && queryParams.roundNo)"
         :event-id="queryParams.eventId" :sport-item-id="queryParams.sportItemId"
         :round-no="view === 'arranged' ? queryParams.roundNo : undefined" :revision="planningRevision"
-        @open-round="openRound" />
+        @open-round="openRound" @changed="loadData" />
 
       <template v-if="view === 'arranged'">
       <div class="management-results-bar">
@@ -56,7 +56,7 @@
             {{ [scopedSchedule.scheduleName, scopedSchedule.matchDate, scopedSchedule.startTime, scopedSchedule.location].filter(Boolean).join(' · ') }}
           </div>
         </div>
-        <el-button v-if="userStore.isCoach" type="primary" @click="handleAdd">
+        <el-button v-if="userStore.isProjectResponsible" type="primary" @click="handleAdd">
           <el-icon><Plus /></el-icon>新增对阵
         </el-button>
       </div>
@@ -94,8 +94,8 @@
         <el-table-column prop="id" label="编号" width="72" />
         <el-table-column v-if="userStore.isCoach" label="操作" width="108" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status !== 4" type="primary" link @click="handleEdit(row)">编辑</el-button>
-            <el-button v-if="row.status === 1" type="danger" link @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="userStore.managesProject(row.sportItemId) && row.status !== 4" type="primary" link @click="handleEdit(row)">编辑</el-button>
+            <el-button v-if="userStore.managesProject(row.sportItemId) && row.status === 1" type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -310,7 +310,7 @@ async function loadItems(eventId: number | null, target: any) {
   const res = await get('/sport-items', { eventId, size: 100 })
   if (res.code === 200) {
     const items = (res.data.records || []).filter((item: any) => item.requiresMatch ?? (item.type === 'BALL' || item.scoreType === 'WIN_LOSS'))
-    target.value = userStore.isCoach
+    target.value = target === formItemOptions && userStore.isCoach
       ? items.filter((item: any) => item.responsibleCoachId === userStore.userInfo?.userId)
       : items
   }

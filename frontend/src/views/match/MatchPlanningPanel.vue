@@ -35,15 +35,17 @@
       <el-table-column label="操作" width="186">
         <template #default="{ row }">
           <div class="management-actions">
-            <RouterLink v-if="userStore.isCoach && row.state === 'NO_SCHEDULE'" class="planning-link"
+            <RouterLink v-if="row.canManage && row.state === 'NO_SCHEDULE'" class="planning-link"
               :to="{ name: 'Schedules', query: { eventId: row.eventId, sportItemId: row.sportItemId } }">去排赛程</RouterLink>
             <span v-else-if="row.state === 'NO_SCHEDULE'" class="management-meta">待项目裁判排程</span>
             <el-button v-else-if="!roundNo" type="primary" link @click="$emit('openRound', row)">
-              {{ userStore.isCoach && row.state === 'NEEDS_MATCHES' ? '编排对阵' : '查看对阵' }}
+              {{ row.canManage && row.state === 'NEEDS_MATCHES' ? '编排对阵' : '查看对阵' }}
             </el-button>
-            <el-button v-if="userStore.isCoach && row.state === 'READY'" type="primary" link :loading="saving"
+            <MatchRosterImporter v-if="row.canManage && row.state === 'NEEDS_MATCHES' && !row.matchCount && !row.started"
+              :event-id="row.eventId" :sport-item-id="row.sportItemId" :round-no="row.roundNo" @imported="importCompleted" />
+            <el-button v-if="row.canManage && row.state === 'READY'" type="primary" link :loading="saving"
               @click="changePublication(row, true)">发布本轮</el-button>
-            <el-button v-if="userStore.isCoach && row.state === 'PUBLISHED' && !row.started" link :loading="saving"
+            <el-button v-if="row.canManage && row.state === 'PUBLISHED' && !row.started" link :loading="saving"
               @click="changePublication(row, false)">撤回本轮</el-button>
           </div>
         </template>
@@ -61,11 +63,10 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import MatchRosterImporter from './MatchRosterImporter.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { useUserStore } from '@/stores/user'
 import { get, put } from '@/utils/request'
 
-const userStore = useUserStore()
 
 type RoundState = 'NO_SCHEDULE' | 'NEEDS_MATCHES' | 'READY' | 'PUBLISHED'
 type RoundRow = {
@@ -78,6 +79,7 @@ type RoundRow = {
   slots: number
   pairedSlots: number
   matchCount: number
+  canManage: boolean
   started: boolean
   registrationClosed: boolean
   pending: number
@@ -89,7 +91,7 @@ const props = defineProps<{
   roundNo?: number | null
   revision: number
 }>()
-defineEmits<{ openRound: [row: RoundRow] }>()
+const emit = defineEmits<{ openRound: [row: RoundRow]; changed: [] }>()
 
 const stateNames: Record<RoundState, string> = {
   NO_SCHEDULE: '待排赛程', NEEDS_MATCHES: '待编对阵', READY: '待发布', PUBLISHED: '已发布'
@@ -146,13 +148,18 @@ function changeFilter(value?: RoundState) {
   changePage(1)
 }
 
+async function importCompleted() {
+  await load()
+  emit('changed')
+}
+
 function changePage(value: number) {
   page.value = value
   void load()
 }
 
 function planningNote(row: RoundRow) {
-  if (row.state === 'PUBLISHED') return '教练和学生可查看'
+  if (row.state === 'PUBLISHED') return '对阵已发布，可查看'
   if (row.roundNo > 1) return '使用上一轮的晋级名单'
   if (!row.registrationClosed) return '报名尚未截止'
   if (row.pending) return '还有 ' + row.pending + ' 条报名待审核'

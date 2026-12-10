@@ -25,6 +25,11 @@ public interface SportMatchService extends IService<SportMatch> {
      * 新增对阵（自动判定胜者）
      */
     int generateMatches(Long scheduleId);
+    List<com.sports.modules.match.dto.MatchRosterRow> importTemplate(Long scheduleId);
+    List<ImportPair> previewImport(Long scheduleId, org.springframework.web.multipart.MultipartFile file);
+    int importMatches(Long scheduleId, org.springframework.web.multipart.MultipartFile file);
+    record ImportPair(String first, String second, String schedule, String time, String location) {}
+
 
     void changePublication(Long eventId, Long sportItemId, int roundNo, boolean published);
 
