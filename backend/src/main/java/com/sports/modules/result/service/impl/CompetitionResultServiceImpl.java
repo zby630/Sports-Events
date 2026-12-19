@@ -426,8 +426,9 @@ public class CompetitionResultServiceImpl extends ServiceImpl<CompetitionResultM
     private void lockScoreEvent(Long eventId) {
         Event event = eventAccess.lock(eventId);
         eventAccess.requireVisible(event);
-        if (event.getStatus() != EventAccess.ONGOING) {
-            throw new BusinessException("仅进行中的赛事允许录入、调整或撤回成绩");
+        // 赛事结束后，仍由本人负责且成绩尚未发布的项目，允许项目负责人继续补录并发布；已发布后只读
+        if (event.getStatus() != EventAccess.ONGOING && event.getStatus() != EventAccess.ENDED) {
+            throw new BusinessException("仅进行中或已结束但尚未归档的赛事允许录入、调整或发布成绩");
         }
     }
 
@@ -602,6 +603,12 @@ public class CompetitionResultServiceImpl extends ServiceImpl<CompetitionResultM
     @Override
     @Transactional(readOnly = true)
     public ImportTemplate buildImportTemplate(Long eventId, Long sportItemId) {
+        return buildImportTemplate(eventId, sportItemId, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ImportTemplate buildImportTemplate(Long eventId, Long sportItemId, boolean blank) {
         if (sportItemId == null) {
             throw new BusinessException("请选择运动项目");
         }
@@ -615,7 +622,8 @@ public class CompetitionResultServiceImpl extends ServiceImpl<CompetitionResultM
 
         Event event = eventService.getById(resolvedEventId);
         List<ProjectCoachAccess.Participant> participants = projectCoaches.participants(sportItemId);
-        Map<Long, CompetitionResult> existingByUser = this.list(projectResults(resolvedEventId, sportItemId)).stream()
+        Map<Long, CompetitionResult> existingByUser = blank ? Map.of()
+                : this.list(projectResults(resolvedEventId, sportItemId)).stream()
                 .collect(Collectors.toMap(CompetitionResult::getUserId, r -> r, (a, b) -> a));
 
         boolean isTeam = "TEAM".equalsIgnoreCase(item.getParticipationMode());

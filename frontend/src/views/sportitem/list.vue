@@ -34,13 +34,16 @@
       <!-- 项目卡片网格 -->
       <div v-loading="loading">
         <div v-if="tableData.length" class="project-card-grid">
-          <article v-for="row in tableData" :key="row.id" class="project-card">
+          <article v-for="row in tableData" :key="row.id" class="project-card" :class="`project-card--${row.type?.toLowerCase() || 'other'}`">
             <header class="project-card-header">
-              <div>
-                <h3 class="project-card-title">{{ row.name }}</h3>
-                <div class="management-meta">
-                  {{ typeNameOf(row.type) }}
-                  <template v-if="!isEmbedded && !fromSchedule"> · {{ eventNameOf(row.eventId) }}</template>
+              <div class="project-card-heading">
+                <span class="project-card-glyph" aria-hidden="true"><SportGlyph :name="row.name" :type="row.type" :size="24" /></span>
+                <div>
+                  <h3 class="project-card-title">{{ row.name }}</h3>
+                  <div class="management-meta">
+                    {{ typeNameOf(row.type) }}
+                    <template v-if="!isEmbedded && !fromSchedule"> · {{ eventNameOf(row.eventId) }}</template>
+                  </div>
                 </div>
               </div>
               <el-tag class="management-status" :type="row.status === 1 ? 'success' : 'info'" round disable-transitions>
@@ -152,6 +155,7 @@
             <el-option label="两两淘汰对阵赛（1v1 逐轮晋级）" value="KNOCKOUT" />
             <el-option label="多方单循环赛（全两两交锋积分）" value="ROUND_ROBIN" />
           </el-select>
+          <div class="management-meta">淘汰赛、单循环赛仅用于“胜负”计分；排名赛、同场赛用于计时、计距、计分。</div>
         </el-form-item>
         <el-form-item label="成绩单位" prop="scoreUnit">
           <el-input v-model="formData.scoreUnit" placeholder="秒 / 米 / 分 / 局" style="width: 180px" />
@@ -189,7 +193,7 @@
           <span class="ml-10">{{ formData.participationMode === 'TEAM' ? '队' : '人' }}，0 表示不限</span>
         </el-form-item>
         <el-form-item v-if="userStore.isEventOrganizer" label="项目负责人" prop="responsibleCoachId">
-          <el-select v-model="formData.responsibleCoachId" placeholder="仅限体育学院/体育部已启用教师" clearable filterable style="width: 100%">
+          <el-select v-model="formData.responsibleCoachId" placeholder="选择体育学院或体育部教师" clearable filterable style="width: 100%">
             <el-option v-for="coach in coachOptions" :key="coach.id" :value="coach.id"
               :label="`${coach.name}（${coach.username}）${coach.college ? ' · ' + coach.college : ''}`" />
           </el-select>
@@ -217,7 +221,7 @@
           </el-select>
         </el-form-item>
       </el-form>
-      <p class="management-meta">仅限体育学院或体育部教师。被指派的项目负责人负责该项目开赛后的场次控场、临场比分、成绩录入与校纪录提报；清空后即收回权限。</p>
+      <p class="management-meta">可选体育学院或体育部教师。负责人负责开赛后的场次管理、比分与成绩录入及校纪录申报；留空则取消指派。</p>
       <template #footer>
         <el-button @click="assignDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="assignLoading" @click="submitAssignCoach">保存指派</el-button>
@@ -233,8 +237,9 @@ import { ElMessage, ElMessageBox, FormInstance, FormRules } from 'element-plus'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { get, post, put, del } from '@/utils/request'
+import SportGlyph from '@/components/SportGlyph.vue'
 
-const props = defineProps<{ embeddedEventId?: number; eventStatus?: number }>()
+const props = defineProps<{ embeddedEventId?: number; eventStatus?: number; active?: boolean }>()
 const isEmbedded = computed(() => !!props.embeddedEventId)
 
 function resolveEventStatus(eventId?: number | null) {
@@ -342,6 +347,11 @@ watch(() => props.embeddedEventId, id => {
   queryParams.eventId = id
   queryParams.current = 1
   void loadData()
+})
+
+// 工作台切回本标签时保留筛选与页码，只刷新数据
+watch(() => props.active, active => {
+  if (active) void loadData()
 })
 
 async function loadCoachOptions() {
@@ -561,19 +571,27 @@ async function handleDelete(row: any) {
 }
 
 .project-card {
+  --project-accent: #0f766e;
+  --project-accent-soft: #e8f2ef;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 16px 18px;
-  border: 1px solid var(--management-border, #e1ebea);
+  border: 1px solid var(--management-border, #dde3e1);
   border-radius: 12px;
-  background: #fff;
-  transition: border-color .16s, box-shadow .16s;
+  background: linear-gradient(180deg, #fff 0%, #fcfdfd 100%);
+  transition: border-color .16s, box-shadow .16s, transform .16s;
 }
+
+.project-card--field, .project-card--ball { --project-accent: #8a551d; --project-accent-soft: #fbf1e2; }
+.project-card--swimming, .project-card--water { --project-accent: #1d6fa5; --project-accent-soft: #e8f2f9; }
+.project-card--other { --project-accent: #6d4a9e; --project-accent-soft: #f2edf8; }
+
 
 .project-card:hover {
   border-color: #b7d7cb;
-  box-shadow: 0 4px 14px rgb(24 55 61 / 5%);
+  box-shadow: 0 8px 20px rgb(24 55 61 / 7%);
+  transform: translateY(-2px);
 }
 
 .project-card-header {
@@ -583,10 +601,29 @@ async function handleDelete(row: any) {
   gap: 10px;
 }
 
+.project-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.project-card-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--project-accent, var(--management-accent));
+  background: var(--project-accent-soft, var(--app-brand-soft));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 50%);
+}
+
 .project-card-title {
   margin: 0;
   font-size: 16px;
-  color: var(--management-ink, #243b48);
+  color: var(--management-ink, #1f2a30);
 }
 
 .project-tag-row {
@@ -610,12 +647,12 @@ async function handleDelete(row: any) {
 }
 
 .project-facts dt {
-  color: var(--management-muted, #6c8088);
+  color: var(--management-muted, #5f7078);
 }
 
 .project-facts dd {
   margin: 0;
-  color: var(--management-ink, #243b48);
+  color: var(--management-ink, #1f2a30);
 }
 
 .project-rules-line {
@@ -623,7 +660,7 @@ async function handleDelete(row: any) {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  color: var(--management-muted, #6c8088);
+  color: var(--management-muted, #5f7078);
 }
 
 .project-card-footer {
@@ -632,12 +669,12 @@ async function handleDelete(row: any) {
   gap: 12px;
   margin-top: auto;
   padding-top: 10px;
-  border-top: 1px solid var(--management-border, #e1ebea);
+  border-top: 1px solid var(--management-border, #dde3e1);
 }
 
 .project-card-footer .more-op-btn {
   margin-left: auto;
-  color: var(--management-muted, #6c8088);
+  color: var(--management-muted, #5f7078);
   font-size: 13px;
 }
 </style>

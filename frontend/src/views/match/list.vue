@@ -190,7 +190,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { get, post, put, del } from '@/utils/request'
 import MatchPlanningPanel from './MatchPlanningPanel.vue'
 
-const props = defineProps<{ embeddedEventId?: number; eventStatus?: number }>()
+const props = defineProps<{ embeddedEventId?: number; eventStatus?: number; active?: boolean }>()
 const isEmbedded = computed(() => !!props.embeddedEventId)
 const canManageMatches = computed(() =>
   userStore.isEventOrganizer && (!isEmbedded.value || [2, 3].includes(props.eventStatus ?? 0))
@@ -280,6 +280,13 @@ watch(() => props.embeddedEventId, id => {
   planningRevision.value++
   void loadItems(id, queryItemOptions)
 }, { immediate: true })
+
+watch(() => props.active, active => {
+  if (!active || !props.embeddedEventId) return
+  planningRevision.value++
+  void loadItems(props.embeddedEventId, queryItemOptions)
+  if (view.value === 'arranged') void loadData()
+})
 
 watch(() => props.eventStatus, () => {
   planningRevision.value++
@@ -649,7 +656,7 @@ function statusType(status: number): any {
   flex-direction: column;
   gap: 10px;
   padding: 15px 17px;
-  border: 1px solid var(--management-border, #e1ebea);
+  border: 1px solid var(--management-border, #dde3e1);
   border-radius: 12px;
   background: #fff;
 }
@@ -659,7 +666,7 @@ function statusType(status: number): any {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  strong { font-size: 14px; color: var(--management-ink, #243b48); margin-right: 6px; }
+  strong { font-size: 14px; color: var(--management-ink, #1f2a30); margin-right: 6px; }
 }
 
 .vs-board {
@@ -669,7 +676,7 @@ function statusType(status: number): any {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--management-soft, #f7faf9);
+  background: var(--management-soft, #f8f9f7);
 }
 
 .vs-side {
@@ -678,9 +685,9 @@ function statusType(status: number): any {
   gap: 6px;
   min-width: 0;
   font-size: 14px;
-  color: var(--management-ink, #243b48);
+  color: var(--management-ink, #1f2a30);
   &.is-right { justify-content: flex-end; text-align: right; }
-  &.is-winner .vs-name { font-weight: 700; color: #168578; }
+  &.is-winner .vs-name { font-weight: 700; color: #0f766e; }
 }
 
 .vs-name {
@@ -693,9 +700,9 @@ function statusType(status: number): any {
   padding: 4px 10px;
   border-radius: 8px;
   background: #fff;
-  border: 1px solid var(--management-border, #e1ebea);
+  border: 1px solid var(--management-border, #dde3e1);
   font-variant-numeric: tabular-nums;
-  strong { font-size: 16px; color: var(--management-ink, #243b48); }
+  strong { font-size: 16px; color: var(--management-ink, #1f2a30); }
 }
 
 .vs-meta {
@@ -703,7 +710,7 @@ function statusType(status: number): any {
   flex-wrap: wrap;
   gap: 4px 12px;
   font-size: 12px;
-  color: var(--management-muted, #6c8088);
+  color: var(--management-muted, #5f7078);
 }
 
 .vs-footer {
@@ -712,6 +719,6 @@ function statusType(status: number): any {
   gap: 12px;
   margin-top: auto;
   padding-top: 8px;
-  border-top: 1px solid var(--management-border, #e1ebea);
+  border-top: 1px solid var(--management-border, #dde3e1);
 }
 </style>

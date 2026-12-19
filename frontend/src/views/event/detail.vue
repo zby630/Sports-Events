@@ -312,7 +312,7 @@ import PublishedMatchList from '@/views/schedule/PublishedMatchList.vue'
 import { useProjectPublication } from '@/views/schedule/useProjectPublication'
 import { useStudentShortcuts } from '@/router/studentShortcuts'
 import EventWorkspace from './EventWorkspace.vue'
-import { managementStatusType, registrationStatus } from './registrationStatus'
+import { eventStatusTone, managementStatusType, registrationStatus } from './registrationStatus'
 
 const route = useRoute()
 const router = useRouter()
@@ -497,7 +497,7 @@ function showProject(item: SportItem) {
 function showProjectById(id: number) {
   const item = sportItems.value.find(project => project.id === id)
   if (item) showProject(item)
-  else ElMessage.warning('本场赛事中没有可查看的该项目')
+else ElMessage.warning('本场赛事暂无该项目')
 }
 
 function participationDescription(item: SportItem) {
@@ -543,13 +543,7 @@ function goToRegistrations(sportItemId?: number, pending = false) {
 }
 
 function getStatusType(status: number): any {
-  const map: Record<number, string> = {
-    1: 'info',
-    2: 'primary',
-    3: 'success',
-    4: 'warning'
-  }
-  return map[status] || 'info'
+  return eventStatusTone(status)
 }
 
 function getScheduleStatusType(status: number): any {

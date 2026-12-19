@@ -191,11 +191,13 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
         registration = lockRegistration(id);
         boolean collegeEvent = EventAccess.COLLEGE.equals(event.getParticipationScope());
         if (SecurityUtils.isTeacher()) {
-            if (!collegeEvent) {
-                throw new BusinessException(ResultCode.FORBIDDEN.getCode(), "公开自由赛由体育部赛事组织者统一审核");
-            }
-            if (!requireReviewerCollege(true).equals(registration.getCollegeId())) {
-                throw new BusinessException(ResultCode.FORBIDDEN);
+            if (collegeEvent) {
+                if (!requireReviewerCollege(true).equals(registration.getCollegeId())) {
+                    throw new BusinessException(ResultCode.FORBIDDEN);
+                }
+            } else {
+                // 公开赛：该项目的现任负责人可以审核自己项目的报名。
+                projectCoaches.requireAssigned(registration.getSportItemId());
             }
         } else if (SecurityUtils.isEventOrganizer()) {
             if (collegeEvent) {
@@ -258,7 +260,7 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
             return new Page<RegistrationVO>(current, size).setRecords(List.of()).setTotal(0);
         }
         boolean publicView = "PUBLIC".equals(normalizedScope);
-        boolean readOnlyView = publicView || (SecurityUtils.isTeacher() && "PROJECT".equals(normalizedScope));
+        boolean readOnlyView = publicView;
         return convertToVOPage(this.page(page, query), publicView, readOnlyView);
     }
 
@@ -286,7 +288,7 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
         } else if (SecurityUtils.isTeacher()) {
             if ("COLLEGE".equals(normalizedScope)) {
                 TeacherRegistrationScope teacherScope = teacherRegistrationScope();
-                if (teacherScope.collegeLead() && teacherScope.collegeId() != null) {
+                if (teacherScope.collegeId() != null) {
                     collegeId = teacherScope.collegeId();
                 } else if (teacherScope.hasHistoricalCollegeReviews()) {
                     auditedByUserId = SecurityUtils.getUserId();
@@ -352,14 +354,13 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
             return List.of();
         }
         boolean publicView = "PUBLIC".equals(normalizedScope);
-        boolean readOnlyView = publicView || (SecurityUtils.isTeacher() && "PROJECT".equals(normalizedScope));
+        boolean readOnlyView = publicView;
         return convertToVOList(this.list(query), publicView, readOnlyView);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void reviewBatch(List<Long> ids, String status, String reason) {
-        if (SecurityUtils.isTeacher()) requireReviewerCollege(false);
         if (ids == null || ids.isEmpty() || ids.size() > 100 || ids.stream().anyMatch(id -> id == null || id <= 0)) {
             throw new BusinessException("每次请选择1至100条有效报名");
         }
@@ -435,11 +436,13 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
             throw new BusinessException(ResultCode.FORBIDDEN);
         } else if (SecurityUtils.isTeacher()) {
             if ("COLLEGE".equals(scope)) {
+                // 本院报名审核对所有教师开放只读查询；是否可审核仍由 canReview 的现任负责人判断决定
                 TeacherRegistrationScope teacherScope = teacherRegistrationScope();
                 Long userId = SecurityUtils.getUserId();
-                if (teacherScope.collegeLead() && teacherScope.collegeId() != null) {
+                Long collegeId = teacherScope.collegeId();
+                if (collegeId != null) {
                     wrapper.eq(statusCode != null, Registration::getStatus, statusCode)
-                            .and(c -> c.eq(Registration::getCollegeId, teacherScope.collegeId())
+                            .and(c -> c.eq(Registration::getCollegeId, collegeId)
                                     .or()
                                     .eq(Registration::getReviewerId, userId))
                             .inSql(Registration::getEventId,
@@ -585,15 +588,20 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
             RegistrationVO vo = new RegistrationVO();
             BeanUtils.copyProperties(registration, vo);
             Event reviewEvent = eventMap.get(registration.getEventId());
+            SportItem sportItem = sportItemMap.get(registration.getSportItemId());
+            boolean projectLead = SecurityUtils.isTeacher()
+                    && sportItem != null
+                    && java.util.Objects.equals(sportItem.getResponsibleCoachId(), SecurityUtils.getUserId());
             if (readOnlyView) {
                 vo.setCanReview(false);
             } else {
                 boolean collegeLead = SecurityUtils.isTeacher()
                         && java.util.Objects.equals(registration.getCollegeId(), SecurityUtils.getLoginUser().getCollegeId())
                         && colleges.isResponsibleTeacher(SecurityUtils.getUserId(), registration.getCollegeId(), false);
+                boolean openReviewer = SecurityUtils.isEventOrganizer() || projectLead;
                 vo.setCanReview(registration.getStatus() == 1 && reviewEvent != null
                         && List.of(2, 3).contains(reviewEvent.getStatus())
-                        && (EventAccess.COLLEGE.equals(reviewEvent.getParticipationScope()) ? collegeLead : SecurityUtils.isEventOrganizer()));
+                        && (EventAccess.COLLEGE.equals(reviewEvent.getParticipationScope()) ? collegeLead : openReviewer));
             }
 
             Event event = eventMap.get(registration.getEventId());
@@ -603,7 +611,6 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
                 vo.setParticipationScope(event.getParticipationScope());
             }
 
-            SportItem sportItem = sportItemMap.get(registration.getSportItemId());
             if (sportItem != null) {
                 vo.setSportItemName(sportItem.getName());
             }
@@ -612,6 +619,7 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
             if (user != null) {
                 vo.setUsername(user.getUsername());
                 vo.setRealName(user.getRealName());
+                vo.setGender(Integer.valueOf(1).equals(user.getGender()) ? "M" : Integer.valueOf(2).equals(user.getGender()) ? "F" : null);
                 vo.setStudentNo(user.getStudentNo());
                 if (registration.getCollege() == null) vo.setCollege(user.getCollege());
                 vo.setPhone(publicView ? null : user.getPhone());
@@ -637,6 +645,7 @@ public class RegistrationServiceImpl extends ServiceImpl<RegistrationMapper, Reg
             var members = roster.members(registration.getId());
             vo.setMemberNames(members.stream().map(com.sports.modules.registration.service.RegistrationRoster.Member::name).toList());
             vo.setMemberIds(members.stream().map(com.sports.modules.registration.service.RegistrationRoster.Member::id).toList());
+            vo.setMemberGenders(members.stream().map(com.sports.modules.registration.service.RegistrationRoster.Member::gender).toList());
             vo.setTeamSize(members.isEmpty() ? 1 : members.size());
             vo.setParticipationMode(registration.getTeamName() == null ? "INDIVIDUAL" : "TEAM");
             vo.setStatusName(getStatusName(registration.getStatus()));

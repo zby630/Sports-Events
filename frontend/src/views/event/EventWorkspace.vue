@@ -113,21 +113,22 @@
     </el-card>
 
     <el-card shadow="never" class="management-panel mt-20">
+      <!-- lazy：首次进入标签时才加载；已加载的标签保持挂载，切换后不丢筛选、页码与滚动位置 -->
       <el-tabs :model-value="activeTab" @update:model-value="changeTab">
-        <el-tab-pane label="运动项目" name="items">
-          <SportItemList v-if="activeTab === 'items'" :embedded-event-id="eventId" :event-status="eventData.status" />
+        <el-tab-pane label="运动项目" name="items" lazy>
+          <SportItemList :active="activeTab === 'items'" :embedded-event-id="eventId" :event-status="eventData.status" />
         </el-tab-pane>
-        <el-tab-pane label="报名管理" name="registrations">
-          <RegistrationList v-if="activeTab === 'registrations'" :embedded-event-id="eventId" :event-status="eventData.status" />
+        <el-tab-pane label="报名管理" name="registrations" lazy>
+          <RegistrationList :active="activeTab === 'registrations'" :embedded-event-id="eventId" :event-status="eventData.status" />
         </el-tab-pane>
-        <el-tab-pane label="赛程安排" name="schedules">
-          <ScheduleList v-if="activeTab === 'schedules'" :embedded-event-id="eventId" :event-status="eventData.status" />
+        <el-tab-pane label="赛程安排" name="schedules" lazy>
+          <ScheduleList :active="activeTab === 'schedules'" :embedded-event-id="eventId" :event-status="eventData.status" />
         </el-tab-pane>
-        <el-tab-pane label="对阵编排" name="matches">
-          <MatchList v-if="activeTab === 'matches'" :embedded-event-id="eventId" :event-status="eventData.status" />
+        <el-tab-pane label="对阵编排" name="matches" lazy>
+          <MatchList :active="activeTab === 'matches'" :embedded-event-id="eventId" :event-status="eventData.status" />
         </el-tab-pane>
-        <el-tab-pane label="成绩总览" name="results">
-          <ResultList v-if="activeTab === 'results'" :embedded-event-id="eventId" :event-status="eventData.status" />
+        <el-tab-pane label="成绩总览" name="results" lazy>
+          <ResultList :active="activeTab === 'results'" :embedded-event-id="eventId" :event-status="eventData.status" />
         </el-tab-pane>
       </el-tabs>
     </el-card>
@@ -322,21 +323,21 @@ const prepHeadline = computed(() => {
 const prepSubline = computed(() => {
   if (!prep.value) return ''
   if (!prep.value.registrationClosed) {
-    return '如需提前进入排程，可点击右上角「截止报名」锁定名单；也可提前预排赛程草稿'
+    return '可点击右上角「截止报名」提前锁定名单，也可预先编排赛程草稿'
   }
   if (prep.value.pendingRegistrationCount > 0) {
-    return `优先处理 ${prep.value.pendingRegistrationCount} 条待审报名，清零后即可发布赛程`
+    return `请处理 ${prep.value.pendingRegistrationCount} 条待审报名，完成后即可发布赛程`
   }
   if (prep.value.totalScheduleCount === 0) {
-    return '名单已审定，请进入「赛程安排」编排场次并发布'
+    return '名单已审定，请进入「赛程安排」编排并发布赛程'
   }
   if (prep.value.unpairedMatchSlotCount > 0) {
-    return `还有 ${prep.value.unpairedMatchSlotCount} 个对抗场次未排定对阵，完成后即可发布`
+    return `尚有 ${prep.value.unpairedMatchSlotCount} 个对抗场次待排定对阵，完成后即可发布`
   }
   if (prep.value.publishedScheduleCount < prep.value.totalScheduleCount) {
     return `尚有 ${prep.value.totalScheduleCount - prep.value.publishedScheduleCount} 场赛程为草稿，请前往发布`
   }
-  return '所有前置条件均已满足，点击右上角「正式开赛」即可进入比赛阶段'
+  return '赛前准备已完成，可点击右上角「正式开赛」'
 })
 
 watch(() => props.eventId, () => {
@@ -438,7 +439,7 @@ async function cloneEvent() {
 async function removeEvent() {
   const isCancelled = eventData.value.status === 5
   await ElMessageBox.confirm(
-    isCancelled ? '确定要删除这条已取消的赛事记录吗？删除后将不再在列表中显示。' : '确定要删除该草稿赛事吗？',
+    isCancelled ? '确定要删除这条已取消的赛事记录吗？删除后将不再在列表中显示。' : '确定要删除该草稿赛事吗？关联的运动项目、公告、报名等数据也会一并删除，删除后不可恢复。',
     '删除确认',
     { type: 'warning' }
   )
@@ -465,7 +466,7 @@ async function removeEvent() {
   margin: 16px 0 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #f6faf9;
+  background: #f8f9f7;
   border: 1px solid #e3efec;
 }
 
@@ -498,7 +499,7 @@ async function removeEvent() {
 
 .lifecycle-step.is-done .lifecycle-dot {
   background: #d9f3ec;
-  color: #168578;
+  color: #0f766e;
 }
 
 .lifecycle-step.is-active {
@@ -507,7 +508,7 @@ async function removeEvent() {
 }
 
 .lifecycle-step.is-active .lifecycle-dot {
-  background: #168578;
+  background: #0f766e;
   color: #fff;
 }
 
@@ -522,7 +523,7 @@ async function removeEvent() {
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid #d9ebe6;
-  background: #fbfefd;
+  background: #fbfdfc;
 }
 
 .prep-checklist.is-attention {
@@ -546,7 +547,7 @@ async function removeEvent() {
 
 .prep-head strong {
   font-size: 14px;
-  color: #1b3b44;
+  color: #1f2a30;
 }
 
 .prep-sub {
@@ -575,7 +576,7 @@ async function removeEvent() {
 }
 
 .prep-chip:hover {
-  border-color: #168578;
+  border-color: #0f766e;
   background: #f3faf8;
 }
 
@@ -628,7 +629,7 @@ async function removeEvent() {
   gap: 12px 28px;
   margin: 16px 0 0;
   padding-top: 14px;
-  border-top: 1px solid var(--management-border, #e1ebea);
+  border-top: 1px solid var(--management-border, #dde3e1);
   font-size: 13px;
 }
 
@@ -638,13 +639,13 @@ async function removeEvent() {
 }
 
 .workspace-facts dt {
-  color: var(--management-muted, #6c8088);
+  color: var(--management-muted, #5f7078);
   font-size: 12px;
 }
 
 .workspace-facts dd {
   margin: 0;
-  color: var(--management-ink, #243b48);
+  color: var(--management-ink, #1f2a30);
   font-weight: 500;
 }
 
